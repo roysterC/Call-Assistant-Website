@@ -12,6 +12,7 @@ const columns = [
       { href: "/#how", label: "How it works" },
       { href: "/#handles", label: "What it handles" },
       { href: "/#pricing", label: "Pricing" },
+      { href: "/stamps", label: "Stamp cards" },
       { href: site.loginUrl, label: "Log in" },
     ],
   },
