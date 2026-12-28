@@ -53,6 +53,20 @@
   /* Form errors only. */
   --color-alert: #c2393c;
 
+  /* The stamp card demo on /stamps. The card colours are the salon's own
+     choice, so they're fixed in both modes, as is the pretend phone's wallpaper. */
+  --color-pass-olive: #3f4a26;
+  --color-pass-navy: #17204d;
+  --color-pass-plum: #6b2444;
+  --color-pass-clay: #9b4329;
+  --color-pass-black: #1c1c1a;
+  --color-on-pass: #ffffff;
+  --color-pass-ink: #1f2414;
+  --color-wallpaper-from: #8f6a5c;
+  --color-wallpaper-to: #33382a;
+  /* A client who is overdue a visit. */
+  --color-overdue: #9a3d22;
+
   --radius-part: 12px;
   --radius-card: 20px;
   --radius-panel: 28px;
@@ -62,6 +76,7 @@
 
   --animate-rise: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-swap: swap 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-stamp: stamp 0.45s ease-out;
 
   @keyframes rise {
     from {
@@ -74,6 +89,15 @@
     from {
       opacity: 0;
       transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  @keyframes stamp {
+    from {
+      transform: scale(1.7) rotate(-18deg);
+    }
+    70% {
+      transform: scale(0.92);
     }
   }
 }
@@ -121,6 +145,7 @@
   --color-photo: #3a352c;
   --color-bezel: #6d735f;
   --color-alert: #e8776f;
+  --color-overdue: #f0a58c;
 
   --shadow-lift: 0 30px 60px -30px rgb(0 0 0 / 0.6);
   --shadow-float: 0 20px 40px -18px rgb(0 0 0 / 0.6);

@@ -21,12 +21,16 @@ Before pushing: `npm run typecheck && npm run lint && npm run build`.
 
 Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4 and the Geist
 font. These are the same versions and fonts as the CRM. The site is static
-except for one route handler, `/api/lead`.
+except for three route handlers: `/api/lead`, `/api/waitlist` and
+`/admin/waitlist`.
 
 ```
-src/app/            pages: / (home), /start (sign-up), /api/lead, sitemap, robots, icon
+src/app/            pages: / (home), /start (sign-up), /stamps (waitlist), /privacy, /terms,
+                    /api/lead, /api/waitlist, /admin/waitlist, sitemap, robots, icon
 src/components/     one file per section of the home page, plus ui.tsx (buttons, icons)
 src/content/site.ts every claim, figure and FAQ on the site
+src/content/stamps.ts  the Stamps waitlist's wording, including the consent people agree to
+db/waitlist.sql     the waitlist's tables
 public/images/      hero photography, plus real screenshots of the CRM
 ```
 
@@ -51,6 +55,46 @@ redefines the same tokens under `<html data-theme="dark">`. Icons come from
 | `NEXT_PUBLIC_BOOKING_URL` | "Book a 30-min call" links (e.g. Cal.com). Unset means they go to `/start`. |
 | `NEXT_PUBLIC_KIKAI_CRM_ORIGIN` + `NEXT_PUBLIC_KIKAI_WIDGET_SITE_ID` | Loads Kikai's own chat widget from the CRM, so the site's chat is a live demo. Both are needed. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap and robots. |
+
+The waitlist's settings (`DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`EMAIL_REPLY_TO`, `NOTIFY_EMAIL`, `WAITLIST_ADMIN_PASSWORD`) are below.
+
+## Stamps waitlist
+
+`/stamps` tests demand for a digital stamp card before it's built. Signups go
+into the site's **own** Postgres, never the CRM's: that one holds salons' live
+diaries. A repeat email is a success that changes nothing, except that someone
+who comes back and ticks the pilot box becomes a pilot.
+
+To switch it on:
+
+1. Create a Postgres database, on Neon in the London region (Vercel → Storage
+   does this and sets `DATABASE_URL`). The privacy policy names Neon, so change
+   section 9 if you use someone else.
+2. Run `db/waitlist.sql` once in its SQL editor. It's safe to run again.
+3. In Vercel set `RESEND_API_KEY` and `EMAIL_FROM` (as in the CRM; the domain
+   must be verified in Resend), `NOTIFY_EMAIL` (who hears about each signup)
+   and `WAITLIST_ADMIN_PASSWORD` (`openssl rand -hex 24`; under 20 characters
+   is ignored). `EMAIL_REPLY_TO` is optional.
+4. In Vercel → Settings → Functions, set the region to London, near the database.
+
+Until `DATABASE_URL` is set the form says the waitlist isn't open. If email
+isn't set up, or fails, signups are still saved and the log says so.
+
+**See and export signups:** `/admin/waitlist`, with any username and
+`WAITLIST_ADMIN_PASSWORD`.
+
+**Take someone off:** `delete from stamps_waitlist where email = 'their@email';`
+(lower case). The privacy policy also promises to delete anyone after 12 months
+unless they've become a customer:
+`delete from stamps_waitlist where created_at < now() - interval '12 months';`
+
+**Campaign links:** add `?utm_source=…&utm_medium=…&utm_campaign=…` to
+`/stamps`; they're stored with the signup.
+
+The privacy policy and terms are copies of the CRM's (`/privacy-policy` and
+`/terms-of-service` there, which Meta's review points at), plus section 9 on the
+waitlist. Change both together.
 
 ## Before launch
 

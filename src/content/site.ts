@@ -18,10 +18,14 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://kikai.example",
   description:
     "An AI receptionist for UK salons. Answers every call, books into your diary and replies on WhatsApp, Instagram, Facebook and your website.",
-  // The CRM serves the login page, and the legal pages Meta's review already points at.
+  // The CRM serves the login page and the data-deletion page.
   loginUrl: "https://app.getkikai.com/login",
-  privacyUrl: "https://89-58-45-110.nip.io/privacy-policy",
-  termsUrl: "https://89-58-45-110.nip.io/terms-of-service",
+  dataDeletionUrl: "https://app.getkikai.com/data-deletion",
+  // The CRM has its own copy of both, which Meta's review points at. Change them together.
+  privacyUrl: "/privacy",
+  termsUrl: "/terms",
+  /** Where the legal pages send questions and data requests. */
+  contactEmail: "roy962002@hotmail.com",
   bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL || "/start",
 };
 

@@ -45,6 +45,7 @@ Nothing goes on the site without a source. Stats, testimonials and prices stay
 /start            Sign-up: your salon → your number → go live (canvas: "Get Kikai — step 1")
 /salons           Deeper product tour: diary, callbacks, inbox, assistant, takings
 /about            Who's behind it, UK, data handling
+/stamps           Kikai Stamps: waitlist for a digital stamp card, with a clickable demo
 /blog/[slug]      MDX articles (SEO: "salon missed calls", "AI receptionist UK" …)
 /privacy /terms   Reuse the CRM's policy text
 ```

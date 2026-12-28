@@ -10,6 +10,9 @@ const updated = {
   services: "2026-10-14", // services.ts
   trades: "2026-10-14", // trades.ts
   start: "2026-10-14", // the sign-up form
+  stamps: "2026-12-28", // stamps.ts and the /stamps page
+  privacy: "2026-12-28",
+  terms: "2026-09-29",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -18,5 +21,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...services.map((s) => ({ url: `${site.url}/services/${s.slug}`, lastModified: updated.services, changeFrequency: "monthly" as const, priority: 0.9 })),
     ...trades.map((t) => ({ url: `${site.url}/for/${t.slug}`, lastModified: updated.trades, changeFrequency: "monthly" as const, priority: 0.9 })),
     { url: `${site.url}/start`, lastModified: updated.start, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${site.url}/stamps`, lastModified: updated.stamps, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${site.url}/privacy`, lastModified: updated.privacy, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${site.url}/terms`, lastModified: updated.terms, changeFrequency: "yearly", priority: 0.2 },
   ];
 }
