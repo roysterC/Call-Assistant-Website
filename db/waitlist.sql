@@ -5,6 +5,7 @@ create table if not exists stamps_waitlist (
   id              bigint generated always as identity primary key,
   created_at      timestamptz not null default now(),
   name            text not null,
+  -- The business's name. Called salon because the page was for salons at first.
   salon           text not null,
   -- Stored lower-cased, so the same address can't join twice.
   email           text not null unique,
@@ -19,6 +20,12 @@ create table if not exists stamps_waitlist (
   utm_medium      text,
   utm_campaign    text
 );
+
+-- The card they designed on the page (CardDesign in src/lib/card-design.ts),
+-- and which other kinds of card they asked for. Both optional. Added
+-- separately so this file also updates a table made before they existed.
+alter table stamps_waitlist add column if not exists card jsonb;
+alter table stamps_waitlist add column if not exists wants text[] not null default '{}';
 
 -- Tries per visitor per hour. `visitor` is a keyed hash, never an IP address.
 create table if not exists waitlist_attempts (

@@ -1,15 +1,20 @@
 import { createHmac } from "node:crypto";
-import { consentWording, LOYALTY_OPTIONS } from "@/content/stamps";
+import type { IdeaKind } from "@/components/stamps/card-art";
 import { site } from "@/content/site";
+import { consentWording, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
+import { describeDesign, parseDesign, type CardDesign } from "./card-design";
 import { db } from "./db";
 import { sendEmail } from "./email";
 
 export type Signup = {
   name: string;
-  salon: string;
+  business: string;
   email: string;
   now: (typeof LOYALTY_OPTIONS)[number];
   pilot: boolean;
+  /** Null when they didn't design one. */
+  card: CardDesign | null;
+  wants: IdeaKind[];
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
@@ -28,21 +33,24 @@ export function parseSignup(body: unknown): Signup | null {
   const email = text(b.email, 255).toLowerCase();
   const now = LOYALTY_OPTIONS.find((o) => o === b.now);
   const name = text(b.name, 120);
-  const salon = text(b.salon, 120);
-  if (!name || !salon || !now || email.length > 254 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return null;
+  const business = text(b.business, 120);
+  if (!name || !business || !now || email.length > 254 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return null;
   return {
     name,
-    salon,
+    business,
     email,
     now,
     pilot: b.pilot === true,
+    // A design we can't read is left out. It must never cost us the signup.
+    card: parseDesign(b.card),
+    wants: ideas.map((i) => i.kind).filter((kind) => Array.isArray(b.wants) && b.wants.includes(kind)),
     utmSource: text(b.utm_source, 200) || null,
     utmMedium: text(b.utm_medium, 200) || null,
     utmCampaign: text(b.utm_campaign, 200) || null,
   };
 }
 
-/** Enough for a whole salon signing up from one shop's wifi; far too few to flood the list. */
+/** Enough for a whole team signing up from one shop's wifi; far too few to flood the list. */
 const TRIES_PER_HOUR = 10;
 
 /**
@@ -72,33 +80,44 @@ function networkOf(ip: string): string {
   return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
 }
 
-export type SaveResult = "joined" | "now_pilot" | "already_joined";
+export type SaveResult = "joined" | "now_pilot" | "updated" | "already_joined";
 
 /**
- * Adds a signup. A repeat email changes nothing, with one exception: someone
- * who comes back and ticks the pilot box is marked as a pilot.
+ * Adds a signup. Someone who comes back can add to theirs, never take away:
+ * ticking the pilot box makes them a pilot, and a new design or new wants
+ * replace the old ones. Their name, business and answers stay as they were.
  */
 export async function saveSignup(s: Signup): Promise<SaveResult> {
-  const { rows } = await db().query<{ joined: boolean }>(
-    `insert into stamps_waitlist (name, salon, email, loyalty_now, pilot, pilot_at, consent_wording, utm_source, utm_medium, utm_campaign)
-     values ($1, $2, $3, $4, $5, case when $5 then now() end, $6, $7, $8, $9)
+  const { rows } = await db().query<{ joined: boolean; now_pilot: boolean }>(
+    `insert into stamps_waitlist as w (name, salon, email, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign)
+     values ($1, $2, $3, $4, $5, case when $5 then now() end, $6, $7, $8, $9, $10, $11)
      on conflict (email) do update
-       set pilot = true, pilot_at = excluded.pilot_at, consent_wording = excluded.consent_wording
-       where excluded.pilot and not stamps_waitlist.pilot
-     returning xmax = 0 as joined`,
-    [s.name, s.salon, s.email, s.now, s.pilot, consentWording(s.pilot), s.utmSource, s.utmMedium, s.utmCampaign],
+       set pilot = w.pilot or excluded.pilot,
+           pilot_at = coalesce(w.pilot_at, excluded.pilot_at),
+           consent_wording = case when excluded.pilot and not w.pilot then excluded.consent_wording else w.consent_wording end,
+           card = coalesce(excluded.card, w.card),
+           wants = case when excluded.wants = '{}' then w.wants else excluded.wants end
+       where (excluded.pilot and not w.pilot)
+          or (excluded.card is not null and excluded.card is distinct from w.card)
+          or (excluded.wants <> '{}' and excluded.wants <> w.wants)
+     returning xmax = 0 as joined, coalesce(pilot_at = now(), false) as now_pilot`,
+    [s.name, s.business, s.email, s.now, s.pilot, consentWording(s.pilot), s.card && JSON.stringify(s.card), s.wants, s.utmSource, s.utmMedium, s.utmCampaign],
   );
   if (!rows.length) return "already_joined";
-  return rows[0].joined ? "joined" : "now_pilot";
+  if (rows[0].joined) return "joined";
+  return rows[0].now_pilot ? "now_pilot" : "updated";
 }
 
+const titleOf = (kind: IdeaKind) => ideas.find((i) => i.kind === kind)!.title;
+
 /**
- * Tells the owner, and confirms to the salon. The confirmation goes once per
- * address and repeats nothing typed into the form, so the form can't be used
- * to send a stranger someone else's words.
+ * Tells the owner, and confirms to the business. The confirmation goes once
+ * per address and repeats nothing typed into the form, so the form can't be
+ * used to send a stranger someone else's words.
  */
 export async function sendSignupEmails(s: Signup, result: SaveResult) {
-  if (result === "already_joined") return;
+  // A changed design is on the owner's list; it isn't worth an email each time.
+  if (result === "already_joined" || result === "updated") return;
   const owner = process.env.NOTIFY_EMAIL;
   if (!owner) console.error("[WAITLIST] nobody was told about a signup: NOTIFY_EMAIL is not set");
 
@@ -107,11 +126,20 @@ export async function sendSignupEmails(s: Signup, result: SaveResult) {
       sendEmail({
         to: owner,
         replyTo: s.email,
-        subject: `Stamps waitlist: ${s.salon}${s.pilot ? " (wants to be a pilot)" : ""}`,
+        subject: `Stamps waitlist: ${s.business}${s.pilot ? " (wants to try it early)" : ""}`,
         lines: [
-          result === "now_pilot" ? "A salon already on the list has asked to be a pilot." : "A salon has joined the Kikai Stamps waitlist.",
-          [`Name: ${s.name}`, `Salon: ${s.salon}`, `Email: ${s.email}`, `Loyalty now: ${s.now}`, `Pilot: ${s.pilot ? "Yes, arrange a call" : "No"}`].join("\n"),
+          result === "now_pilot" ? "Someone already on the list has asked to try it early." : "Someone has joined the Kikai Stamps waitlist.",
+          [
+            `Name: ${s.name}`,
+            `Business: ${s.business}`,
+            `Email: ${s.email}`,
+            `Loyalty now: ${s.now}`,
+            `Try it early: ${s.pilot ? "Yes, they’re happy to be contacted" : "No"}`,
+            `Also wants: ${s.wants.map(titleOf).join(", ") || "nothing else"}`,
+            `Card: ${s.card ? describeDesign(s.card) : "didn’t design one"}`,
+          ].join("\n"),
           [s.utmSource, s.utmMedium, s.utmCampaign].some(Boolean) ? `Came from: ${[s.utmSource, s.utmMedium, s.utmCampaign].map((u) => u ?? "-").join(" / ")}` : "Came from: no campaign link",
+          ...(s.card ? [`See their card on your list: ${site.url}/admin/waitlist`] : []),
           "Reply to this email to write to them.",
         ],
       }),
@@ -121,8 +149,9 @@ export async function sendSignupEmails(s: Signup, result: SaveResult) {
         subject: "You’re on the Kikai Stamps waitlist",
         lines: [
           "Thanks for joining the Kikai Stamps waitlist.",
-          "Kikai Stamps is a digital stamp card for salons: finish the appointment in your Kikai diary and the client’s card gets its stamp. It’s still in development, and we’re choosing a small group of UK salons to try it first.",
-          s.pilot ? "You asked to be a pilot salon, so we’ll email you to arrange a call." : "We’ll email you when there’s something to try.",
+          "Kikai Stamps is a digital stamp card that looks like your business. Customers keep it in the wallet on their phone, and one quick scan adds each stamp. It’s still in development.",
+          ...(s.card ? ["We’ve kept the card you designed, so it’s ready for when you can use it."] : []),
+          s.pilot ? "You asked to try it early, so we’ll email you about getting set up." : "We’ll email you when it’s ready to try.",
           "Joining is free and doesn’t commit you to anything.",
           `Didn’t sign up, or want to come off the list? Email ${site.contactEmail} and we’ll delete your details. How we look after them: ${site.url}/privacy`,
         ],
@@ -133,12 +162,14 @@ export async function sendSignupEmails(s: Signup, result: SaveResult) {
 export type WaitlistRow = {
   created_at: Date;
   name: string;
-  salon: string;
+  business: string;
   email: string;
   loyalty_now: string;
   pilot: boolean;
   pilot_at: Date | null;
   consent_wording: string;
+  card: CardDesign | null;
+  wants: IdeaKind[];
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
@@ -146,7 +177,7 @@ export type WaitlistRow = {
 
 export async function listSignups(): Promise<WaitlistRow[]> {
   const { rows } = await db().query<WaitlistRow>(
-    `select created_at, name, salon, email, loyalty_now, pilot, pilot_at, consent_wording, utm_source, utm_medium, utm_campaign
+    `select created_at, name, salon as business, email, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign
      from stamps_waitlist order by created_at desc, id desc`,
   );
   return rows;

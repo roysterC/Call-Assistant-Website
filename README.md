@@ -29,7 +29,9 @@ src/app/            pages: / (home), /start (sign-up), /stamps (waitlist), /priv
                     /api/lead, /api/waitlist, /admin/waitlist, sitemap, robots, icon
 src/components/     one file per section of the home page, plus ui.tsx (buttons, icons)
 src/content/site.ts every claim, figure and FAQ on the site
-src/content/stamps.ts  the Stamps waitlist's wording, including the consent people agree to
+src/content/stamps.ts  the Stamps page's wording, including the consent people agree to
+src/content/stamp-cards.ts  the card designer's choices: trades, colours, lettering, stamps
+src/components/stamps/ everything on /stamps, including the cards and the designer
 db/waitlist.sql     the waitlist's tables
 public/images/      hero photography, plus real screenshots of the CRM
 ```
@@ -63,15 +65,19 @@ The waitlist's settings (`DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`,
 
 `/stamps` tests demand for a digital stamp card before it's built. Signups go
 into the site's **own** Postgres, never the CRM's: that one holds salons' live
-diaries. A repeat email is a success that changes nothing, except that someone
-who comes back and ticks the pilot box becomes a pilot.
+diaries. The page is for any business, and stands apart from the receptionist:
+it has its own header, footer and look.
+
+Someone who joins twice can only add to their signup: ticking the box to try it
+early, or sending a new card design or new wants. Everything else stays.
 
 To switch it on:
 
 1. Create a Postgres database, on Neon in the London region (Vercel → Storage
    does this and sets `DATABASE_URL`). The privacy policy names Neon, so change
    section 9 if you use someone else.
-2. Run `db/waitlist.sql` once in its SQL editor. It's safe to run again.
+2. Run `db/waitlist.sql` in its SQL editor. It's safe to run again, and run it
+   again whenever it changes: signups fail if a column is missing.
 3. In Vercel set `RESEND_API_KEY` and `EMAIL_FROM` (as in the CRM; the domain
    must be verified in Resend), `NOTIFY_EMAIL` (who hears about each signup)
    and `WAITLIST_ADMIN_PASSWORD` (`openssl rand -hex 24`; under 20 characters
@@ -82,7 +88,8 @@ Until `DATABASE_URL` is set the form says the waitlist isn't open. If email
 isn't set up, or fails, signups are still saved and the log says so.
 
 **See and export signups:** `/admin/waitlist`, with any username and
-`WAITLIST_ADMIN_PASSWORD`.
+`WAITLIST_ADMIN_PASSWORD`. "See the card" opens someone's design in the page's
+designer, without their logo or photo, which are beside the link.
 
 **Take someone off:** `delete from stamps_waitlist where email = 'their@email';`
 (lower case). The privacy policy also promises to delete anyone after 12 months

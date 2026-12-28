@@ -79,14 +79,14 @@ export default function PrivacyPage() {
       <h2 id="stamps-waitlist">9. The Kikai Stamps waitlist</h2>
       <p>This section covers the waitlist form at <Link href="/stamps">getkikai.com/stamps</Link>. We are the data controller for it. It is separate from the Service described above, and none of it is shared with the businesses that use the Service.</p>
       <ul>
-        <li><strong>What we collect</strong> — your name, salon name and email address, how you run loyalty now, whether you’d like to be a pilot salon, when you joined and the wording you agreed to. If the link you followed carried campaign tags (utm_source, utm_medium, utm_campaign), we store those too, so we know which posts and adverts work.</li>
-        <li><strong>Why, and our lawful basis</strong> — to contact you about Kikai Stamps, and to arrange a call if you asked to be a pilot salon. We rely on your consent (Art. 6(1)(a)), which you give by joining. We don’t use your details for anything else or sell them.</li>
+        <li><strong>What we collect</strong> — your name, business name and email address, how you run loyalty now, the card you designed (including any logo or photo you added to it), which other kinds of card you’d use, whether you’d like to try it early, when you joined and the wording you agreed to. If the link you followed carried campaign tags (utm_source, utm_medium, utm_campaign), we store those too, so we know which posts and adverts work.</li>
+        <li><strong>Why, and our lawful basis</strong> — to contact you about Kikai Stamps, to have your card ready for you, and to help you set up if you asked to try it early. We rely on your consent (Art. 6(1)(a)), which you give by joining. We don’t use your details for anything else or sell them.</li>
         <li><strong>Stopping spam sign-ups</strong> — we count tries using a scrambled form of your IP address, not the address itself, and clear old counts as new tries come in. We rely on our legitimate interest in keeping the form usable (Art. 6(1)(f)).</li>
         <li><strong>Who handles it for us</strong> — Vercel Inc. (USA) hosts this website and receives the form. Neon (USA) provides the database that stores the list. Resend (USA) sends the confirmation to you and a notification to us. Transfers to the USA are covered as described in section 4.</li>
         <li><strong>How long we keep it</strong> — until you ask us to delete it, or 12 months after you joined, whichever comes first, unless you have become a Kikai customer by then.</li>
         <li><strong>Leaving the list</strong> — you can withdraw your consent at any time by emailing <ContactEmail />, and we’ll delete your details. Your other rights are in section 7.</li>
       </ul>
-      <p>The demo card on that page works only in your browser. Nothing you type or add to it is sent to us.</p>
+      <p>The card designer on that page works in your browser. What you make with it, including any logo or photo, is sent to us only if you join the list.</p>
       <h2>10. Contact</h2>
       <p>Questions about this policy or about how your data is handled: <ContactEmail /></p>
       <LegalLinks href="/terms" label="Terms of Service" />
