@@ -4,20 +4,12 @@ import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react
 import { FACES, GOALS, LOOKS, STAMPS, THEMES, TRADES, type FaceName, type LookName, type ThemeName, type TradeName } from "@/content/stamp-cards";
 import { NAME_MAX, REWARD_MAX, themeOf } from "@/lib/card-design";
 import { shrinkLogo, shrinkPhoto } from "@/lib/shrink-image";
+import { CardWheel } from "./card-wheel";
 import { useDesign } from "./design-state";
 import { button, Choice } from "./parts";
-import { ExampleCard, StampCard } from "./stamp-card";
+import { StampCard } from "./stamp-card";
 
 const STEPS = ["Business", "Look", "Stamp", "Reward"];
-
-/** Five very different cards, held like a hand. Pressing one starts the designer from it. */
-const FAN: { trade: TradeName; place: string }[] = [
-  { trade: "cars", place: "max-md:hidden -translate-x-[234%] translate-y-[24%] -rotate-15" },
-  { trade: "nails", place: "z-1 -translate-x-[144%] translate-y-[7%] -rotate-[7.5deg]" },
-  { trade: "cafe", place: "z-2 -translate-x-1/2" },
-  { trade: "dogs", place: "z-1 translate-x-[44%] translate-y-[7%] rotate-[7.5deg]" },
-  { trade: "hair", place: "max-md:hidden translate-x-[134%] translate-y-[24%] rotate-15" },
-];
 
 const field = "min-h-13.5 w-full rounded-[14px] border-[1.5px] border-field bg-surface px-4 text-[17px] font-normal text-ink";
 
@@ -90,19 +82,7 @@ export function Designer() {
 
   return (
     <>
-      <div className="relative mt-4 h-[clamp(320px,35vw,480px)] overflow-clip">
-        {FAN.map(({ trade: name, place }) => (
-          <button
-            key={name}
-            type="button"
-            aria-label={`Start from the ${TRADES[name].label.toLowerCase()} card`}
-            onClick={() => start(name)}
-            className={`absolute top-10 left-1/2 w-[clamp(190px,20vw,280px)] group cursor-pointer rounded-[13px] ${place}`}
-          >
-            <ExampleCard trade={name} className="transition-transform duration-300 ease-out group-hover:-translate-y-2.5" />
-          </button>
-        ))}
-      </div>
+      <CardWheel onPick={start} />
 
       <div className="mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 overflow-hidden rounded-[36px] bg-surface outline-[1.5px] outline-line lg:grid-cols-2">

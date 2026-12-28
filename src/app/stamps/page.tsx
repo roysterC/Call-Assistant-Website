@@ -2,19 +2,18 @@ import type { Metadata } from "next";
 import { Anton, Caprasimo, Italiana, Unbounded } from "next/font/google";
 import Link from "next/link";
 import { Check, Plus, X } from "@phosphor-icons/react/ssr";
-import type { ReactNode } from "react";
 import { DesignProvider } from "@/components/stamps/design-state";
 import { Designer } from "@/components/stamps/designer";
 import { Ideas } from "@/components/stamps/ideas";
 import { Join } from "@/components/stamps/join";
-import { button, Heading, LockScreenClock, Phone, PhoneMessage, Wide } from "@/components/stamps/parts";
+import { GettingACard } from "@/components/stamps/getting-a-card";
+import { HeroWallet } from "@/components/stamps/hero-wallet";
+import { button, Heading, Wide } from "@/components/stamps/parts";
 import { ScanDemo } from "@/components/stamps/scan-demo";
-import { ExampleCard, FakeQr } from "@/components/stamps/stamp-card";
 import { StampIcons } from "@/components/stamps/stamp-icons";
 import { ThemeSegmented } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { site } from "@/content/site";
-import { THEMES } from "@/content/stamp-cards";
 import { comparison, questions, regulars } from "@/content/stamps";
 import { baseOpenGraph } from "@/lib/open-graph";
 
@@ -71,7 +70,7 @@ export default function StampsPage() {
                   <br />
                   They collect.
                 </Heading>
-                <p className={`max-w-[32em] text-on-forest-soft ${lead}`}>Point your phone at the customer’s card. Their next stamp shows up on their own phone, along with how close they are to the reward.</p>
+                <p className={`max-w-[32em] text-on-forest-soft ${lead}`}>Open your camera once and leave it open. A customer holds up their card and the stamp lands on their phone by itself. No names to look up, nothing to press.</p>
               </ScanDemo>
             </div>
           </section>
@@ -94,7 +93,11 @@ export default function StampsPage() {
             </Wide>
           </section>
 
-          <GettingACard />
+          <section className={section}>
+            <Wide>
+              <GettingACard />
+            </Wide>
+          </section>
           <Comparison />
           <Regulars />
           <Questions />
@@ -132,7 +135,6 @@ function Header() {
 }
 
 function Hero() {
-  const side = "absolute w-[clamp(200px,26vw,350px)] animate-deal";
   return (
     <section className="pt-[clamp(28px,4vw,56px)]">
       <Wide className="flex flex-col items-center gap-6 text-center">
@@ -159,121 +161,9 @@ function Hero() {
       </Wide>
 
       <div className="mt-11 px-2 sm:px-4">
-        {/* An illustration: everything on it is said again, for real, further down. */}
-        <div aria-hidden="true" className="relative mx-auto h-[650px] max-w-[1408px] overflow-hidden rounded-[36px]">
-          <div className="absolute inset-x-0 top-35 bottom-0 rounded-[36px] bg-pink" />
-          <div className={`${side} top-47 left-[calc(50%-clamp(232px,39vw,560px))] -rotate-9 [--deal-from:60%]`}>
-            <ExampleCard trade="cars" filled={4} />
-          </div>
-          <div className={`${side} top-51 right-[calc(50%-clamp(232px,39vw,560px))] rotate-9 [--deal-from:-60%]`}>
-            <ExampleCard trade="hair" look="photo" photo="/images/stamps/salon.jpg" colour="violet" face="fine" />
-          </div>
-          <Phone className="absolute inset-x-0 top-0 mx-auto h-[620px] w-[min(290px,76vw)] shadow-lift">
-            <LockScreenClock />
-            <PhoneMessage from="Corner Cup">Your next coffee is free.</PhoneMessage>
-            <PhoneMessage from="Willow & Co" when="yesterday">
-              Stamp added. 3 more visits until your free blow dry.
-            </PhoneMessage>
-            <ExampleCard trade="cafe" filled={10} className="mt-auto" />
-          </Phone>
-        </div>
+        <HeroWallet />
       </div>
     </section>
-  );
-}
-
-function GettingACard() {
-  const mock = "mt-1 block rounded-[10px] border-[1.5px] border-forest-line px-2.5 py-2 text-sm font-normal";
-  const wallet = "rounded-[14px] px-3 pt-2.5 pb-8.5 text-sm font-semibold shadow-[0_-3px_8px_rgb(0_0_0/0.18)]";
-  const steps: { title: string; body: string; tint: string; picture: ReactNode }[] = [
-    {
-      title: "Scan",
-      body: "They scan the sign on your counter.",
-      tint: "bg-petal",
-      picture: (
-        <div className="flex h-80 w-[210px] translate-y-2 -rotate-4 flex-col items-center gap-4 rounded-t-[18px] bg-brand px-4.5 py-5.5 text-center text-on-brand shadow-card">
-          <span className="text-[25px] leading-[1.02] font-bold tracking-[-0.03em]">Your 10th coffee is on us</span>
-          <FakeQr className="size-28 rounded-[10px]" />
-          <span className="text-sm font-semibold">Corner Cup</span>
-        </div>
-      ),
-    },
-    {
-      title: "Join",
-      body: "First name and email. No password.",
-      tint: "bg-leaf",
-      picture: (
-        <SmallPhone className="bg-white text-on-tint">
-          <span className="text-[19px] font-bold tracking-[-0.02em]">Get your card</span>
-          <span className="text-xs font-semibold">
-            First name <span className={mock}>Leo</span>
-          </span>
-          <span className="text-xs font-semibold">
-            Email <span className={mock}>leo@example.com</span>
-          </span>
-          <span className="rounded-full bg-brand p-3 text-center text-sm font-semibold text-on-brand">Add my card</span>
-        </SmallPhone>
-      ),
-    },
-    {
-      title: "Keep",
-      body: "The card goes in the wallet already on their phone.",
-      tint: "bg-haze",
-      picture: (
-        <SmallPhone className="bg-forest text-white">
-          <span className="text-[19px] font-bold tracking-[-0.02em]">Wallet</span>
-          <div>
-            <div className={wallet} style={{ background: THEMES.cobalt.body }}>Bank card</div>
-            <div className={`${wallet} -mt-5.5`} style={{ background: THEMES.teal.body }}>Train ticket</div>
-            <ExampleCard trade="cafe" filled={0} className="-mt-5.5" />
-          </div>
-        </SmallPhone>
-      ),
-    },
-    {
-      title: "Collect",
-      body: "You scan their card. The stamp appears.",
-      tint: "bg-lilac-soft",
-      picture: (
-        <SmallPhone className="bg-white text-on-tint">
-          <PhoneMessage from="Corner Cup" className="bg-leaf">
-            Stamp added. 9 more until your free coffee.
-          </PhoneMessage>
-          <ExampleCard trade="cafe" filled={1} />
-        </SmallPhone>
-      ),
-    },
-  ];
-  return (
-    <section className={section}>
-      <Wide>
-        <Heading className="text-center">How a customer gets their card.</Heading>
-        <ol className="mt-11 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((s, i) => (
-            <li key={s.title} className={`flex flex-col overflow-hidden rounded-panel text-on-tint ${s.tint}`}>
-              <div className="flex flex-col gap-2 px-6 pt-7">
-                <h3 className="text-[26px] leading-tight font-bold tracking-[-0.03em]">
-                  {i + 1}. {s.title}
-                </h3>
-                <p className="leading-[1.45] text-on-tint-soft">{s.body}</p>
-              </div>
-              <div aria-hidden="true" className="mt-auto flex h-[330px] justify-center overflow-hidden px-5 pt-7">
-                {s.picture}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Wide>
-    </section>
-  );
-}
-
-/** The top of a phone, cut off by the panel it sits in. */
-function SmallPhone({ children, className }: { children: ReactNode; className: string }) {
-  return (
-    <div className="h-90 w-[230px] rounded-t-[34px] bg-phone px-2 pt-2">
-      <div className={`flex h-full flex-col gap-2.5 rounded-t-[27px] px-3.5 py-6 ${className}`}>{children}</div>
-    </div>
   );
 }
 
