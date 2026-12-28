@@ -18,6 +18,7 @@ const links = [
   { href: "/#calls", label: "Hear it" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQs" },
+  { href: "/stamps", label: "Stamp cards" },
 ];
 
 /**
@@ -53,18 +54,18 @@ export function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="relative z-20 mx-auto flex max-w-[1408px] items-center justify-between gap-6 px-6 py-4">
+    <header className="relative z-20 mx-auto flex max-w-[1408px] items-center justify-between gap-4 px-6 py-4">
       <Link href="/" aria-label="Kikai home">
         <Logo />
       </Link>
 
-      <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] text-ink-soft lg:flex">
+      <nav aria-label="Main" className="hidden items-center gap-4 text-[15px] text-ink-soft lg:flex xl:gap-7">
         <span className="flex items-center gap-2.5">
           <ServicesMenu />
           <BusinessesMenu />
         </span>
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="transition-colors hover:text-ink">
+          <Link key={l.href} href={l.href} className="whitespace-nowrap transition-colors hover:text-ink">
             {l.label}
           </Link>
         ))}
