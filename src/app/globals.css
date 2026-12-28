@@ -95,6 +95,16 @@
   --animate-stamp: stamp 0.45s ease-out;
   --animate-deal: deal 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 
+  --animate-note: note 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  /* A message arriving at the top of a phone. */
+  @keyframes note {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.96);
+    }
+  }
+
   @keyframes rise {
     from {
       opacity: 0;

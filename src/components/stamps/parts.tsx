@@ -44,15 +44,6 @@ export function Phone({ children, className = "", inside = "" }: { children: Rea
   );
 }
 
-export function LockScreenClock() {
-  return (
-    <div aria-hidden="true" className="pb-3 text-center">
-      <span className="block text-[15px] font-medium">Friday</span>
-      <span className="block text-[68px] leading-none font-semibold tracking-[-0.04em] tabular-nums">14:32</span>
-    </div>
-  );
-}
-
 export function PhoneMessage({ from, when = "now", children, className = "bg-white" }: { from: string; when?: string; children: ReactNode; className?: string }) {
   return (
     <div className={`rounded-[18px] px-3.5 py-3 text-sm leading-[1.35] text-on-tint ${className}`}>
