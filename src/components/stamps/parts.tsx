@@ -49,7 +49,7 @@ export function PhoneMessage({ from, when = "now", children, className = "bg-whi
     <div className={`rounded-[18px] px-3.5 py-3 text-sm leading-[1.35] text-on-tint ${className}`}>
       <span className="flex justify-between gap-2">
         <b className="font-semibold">{from}</b>
-        <span className="text-[13px] text-on-tint-soft">{when}</span>
+        <span className="flex-none text-[13px] text-on-tint-soft">{when}</span>
       </span>
       {children}
     </div>

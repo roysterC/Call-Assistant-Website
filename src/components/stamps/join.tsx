@@ -29,10 +29,10 @@ export function Join() {
         <Heading>Be one of the first.</Heading>
         <p className="max-w-[28em] text-[19px]">
           {touched ? (
-            "We’re building it now. Join the list and we’ll keep the card you’ve designed, ready for when you can use it."
+            "We’re looking for our first shops. Join the list and we’ll keep the card you’ve designed, ready for you to use."
           ) : (
             <>
-              We’re building it now.{" "}
+              We’re looking for our first shops.{" "}
               <a href="#design" className="underline underline-offset-3">
                 Design your card
               </a>{" "}

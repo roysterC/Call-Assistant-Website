@@ -11,11 +11,13 @@ import { HeroWallet } from "@/components/stamps/hero-wallet";
 import { button, Heading, Wide } from "@/components/stamps/parts";
 import { ScanDemo } from "@/components/stamps/scan-demo";
 import { StampIcons } from "@/components/stamps/stamp-icons";
+import { WaitlistCard } from "@/components/stamps/waitlist-card";
 import { ThemeSegmented } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { site } from "@/content/site";
-import { comparison, questions, regulars } from "@/content/stamps";
+import { comparison, promises, questions, regulars } from "@/content/stamps";
 import { baseOpenGraph } from "@/lib/open-graph";
+import { businessesWaiting } from "@/lib/waitlist";
 
 /*
  * Kikai Stamps: a product of its own, for any business, so the page has its
@@ -27,6 +29,9 @@ const tall = Anton({ weight: "400", subsets: ["latin"], variable: "--font-tall",
 const chunky = Caprasimo({ weight: "400", subsets: ["latin"], variable: "--font-chunky", preload: false });
 const fine = Italiana({ weight: "400", subsets: ["latin"], variable: "--font-fine", preload: false });
 const wide = Unbounded({ weight: "600", subsets: ["latin"], variable: "--font-wide", preload: false });
+
+/** Once an hour, so the number waiting keeps up without a query for every visitor. */
+export const revalidate = 3600;
 
 const title = "Digital stamp cards for any business";
 const description = "Design a loyalty card that looks like your business. Customers keep it in the wallet on their phone, and one quick scan adds each stamp. Join the waitlist.";
@@ -100,6 +105,7 @@ export default function StampsPage() {
           </section>
           <Comparison />
           <Regulars />
+          <Waiting />
           <Questions />
 
           <section id="join" className="scroll-mt-4 px-2 sm:px-4">
@@ -231,6 +237,43 @@ function Regulars() {
           </ul>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Proof, such as we have: how many businesses are waiting. Real shops go here once some agree to be shown. */
+async function Waiting() {
+  const count = await businessesWaiting();
+  return (
+    <section className={`px-2 sm:px-4 ${section}`}>
+      <div className={`${panel} grid grid-cols-1 items-center gap-x-[clamp(32px,6vw,96px)] gap-y-11 bg-petal text-on-tint lg:grid-cols-2`}>
+        <div className="flex flex-col items-start gap-5.5">
+          <Heading className="text-balance">
+            {count ? (
+              <>
+                <span className="text-berry tabular-nums">{count}</span> businesses are waiting for theirs.
+              </>
+            ) : (
+              "Your stamp goes here."
+            )}
+          </Heading>
+          <p className={`max-w-[30em] ${lead}`}>{count ? "Every stamp on this card is a real business on our waitlist. Join and the next one is yours." : "We’re looking for our first shops. Join the list, and we’ll keep the card you design ready for you."}</p>
+          <a href="#join" className={`${button.base} ${button.lg} ${button.berry}`}>
+            Join the waitlist
+          </a>
+        </div>
+        <WaitlistCard count={count} />
+      </div>
+      <Wide className="mt-[clamp(32px,3.4vw,48px)]">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-6.5 lg:grid-cols-3">
+          {promises.map((p) => (
+            <li key={p.title} className="border-t-[1.5px] border-ink pt-4">
+              <h3 className="mb-1.5 text-[21px] leading-tight font-bold tracking-[-0.02em]">{p.title}</h3>
+              <p className="text-[17px] leading-[1.45] text-ink-soft">{p.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Wide>
     </section>
   );
 }

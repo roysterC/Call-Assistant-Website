@@ -63,7 +63,8 @@ The waitlist's settings (`DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`,
 
 ## Stamps waitlist
 
-`/stamps` tests demand for a digital stamp card before it's built. Signups go
+`/stamps` is the page for our digital stamp card (the app is its own repository,
+`kikai-loyalty-card`), and takes names for the waitlist. Signups go
 into the site's **own** Postgres, never the CRM's: that one holds salons' live
 diaries. The page is for any business, and stands apart from the receptionist:
 it has its own header, footer and look.
@@ -90,6 +91,10 @@ isn't set up, or fails, signups are still saved and the log says so.
 **See and export signups:** `/admin/waitlist`, with any username and
 `WAITLIST_ADMIN_PASSWORD`. "See the card" opens someone's design in the page's
 designer, without their logo or photo, which are beside the link.
+
+**The number on the page:** once 10 businesses are waiting, `/stamps` says how
+many. It updates itself about once an hour, and counts a business once however
+many people joined from it. Delete your own test signups so they aren't counted.
 
 **Take someone off:** `delete from stamps_waitlist where email = 'their@email';`
 (lower case). The privacy policy also promises to delete anyone after 12 months
