@@ -61,12 +61,19 @@ export const regulars = [
   { name: "Aisha", stamps: 2, weeks: 3, overdue: false },
 ];
 
+/** Beside the waitlist count. Each is something the app does, or a promise we keep. */
+export const promises = [
+  { title: "Your customer list is yours.", body: "Download it whenever you like, and take it with you if you leave." },
+  { title: "Their details stay private.", body: "We never sell them, and one shop never sees another’s customers." },
+  { title: "Offers only if they say yes.", body: "Each customer chooses whether to hear from you, and can stop whenever they like." },
+];
+
 export const questions = [
-  { q: "Do my customers need an app?", a: "No. The card goes into the Apple or Google wallet that’s already on their phone." },
+  { q: "Do my customers need an app?", a: "No. On Android the card goes into Google Wallet. On an iPhone it opens in the browser for now, while we set up Apple Wallet." },
   { q: "What kind of business is it for?", a: "Any business people come back to, like a café, a salon, a dog groomer, a gym or a car wash. If a paper stamp card would work for you, so will this." },
   { q: "Do I need any other Kikai product?", a: "No. Kikai Stamps works on its own." },
-  { q: "Can I set it up myself?", a: "That’s how we’re building it: design your card, print your sign and start stamping. If you’re one of the first and want a hand, we’ll help." },
+  { q: "Can I set it up myself?", a: "Yes. Design your card, print your sign and start stamping. If you’re one of the first and want a hand, we’ll help." },
   { q: "What will it cost?", a: "We haven’t set the price yet. Joining the list is free, and you’ll see the price before you agree to anything." },
-  { q: "When can I have it?", a: "We’re building it now. People on the list get it first, and we’ll email you when it’s ready to try." },
+  { q: "When can I have it?", a: "It works now, and we’re starting with a few shops. People on the list come first, and we’ll email you when there’s a place for you." },
   { q: "What happens to my details?", a: "We use them only to contact you about Kikai Stamps. We also keep the card you designed, so it’s ready for you. Ask and we’ll delete everything." },
 ];

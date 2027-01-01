@@ -3,7 +3,7 @@ import type { IdeaKind } from "@/components/stamps/card-art";
 import { site } from "@/content/site";
 import { consentWording, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
 import { describeDesign, parseDesign, type CardDesign } from "./card-design";
-import { db } from "./db";
+import { databaseConfigured, db } from "./db";
 import { sendEmail } from "./email";
 
 export type Signup = {
@@ -149,14 +149,34 @@ export async function sendSignupEmails(s: Signup, result: SaveResult) {
         subject: "You’re on the Kikai Stamps waitlist",
         lines: [
           "Thanks for joining the Kikai Stamps waitlist.",
-          "Kikai Stamps is a digital stamp card that looks like your business. Customers keep it in the wallet on their phone, and one quick scan adds each stamp. It’s still in development.",
-          ...(s.card ? ["We’ve kept the card you designed, so it’s ready for when you can use it."] : []),
-          s.pilot ? "You asked to try it early, so we’ll email you about getting set up." : "We’ll email you when it’s ready to try.",
+          "Kikai Stamps is a digital stamp card that looks like your business. Customers keep it in the wallet on their phone, and one quick scan adds each stamp. We’re starting with a few shops, and people on the list come first.",
+          ...(s.card ? ["We’ve kept the card you designed, so it’s ready for you to use."] : []),
+          s.pilot ? "You asked to try it early, so we’ll email you about getting set up." : "We’ll email you when there’s a place for you.",
           "Joining is free and doesn’t commit you to anything.",
           `Didn’t sign up, or want to come off the list? Email ${site.contactEmail} and we’ll delete your details. How we look after them: ${site.url}/privacy`,
         ],
       }),
   ]);
+}
+
+/** Fewer than this and the page says nothing about numbers. */
+const ENOUGH_TO_SHOW = 10;
+
+/**
+ * How many businesses are waiting, for /stamps, or 0 while there are too few
+ * to show. Two people from one business count once.
+ */
+export async function businessesWaiting(): Promise<number> {
+  if (!databaseConfigured()) return 0;
+  try {
+    const { rows } = await db().query<{ n: number }>("select count(distinct lower(trim(salon)))::int as n from stamps_waitlist");
+    return rows[0].n < ENOUGH_TO_SHOW ? 0 : rows[0].n;
+  } catch (error) {
+    // Never fail a build over this. Later on, failing keeps the page as it last was.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
+    console.error("[WAITLIST] not counted:", error);
+    return 0;
+  }
 }
 
 export type WaitlistRow = {
