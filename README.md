@@ -71,7 +71,8 @@ diaries. The page is for any business, and stands apart from the receptionist:
 it has its own header, footer and look.
 
 Someone who joins twice can only add to their signup: ticking the box to try it
-early, or sending a new card design or new wants. Everything else stays.
+early, giving a phone number if they hadn't, or sending a new card design or
+new wants. Everything else stays.
 
 The card itself is shared with the app: `card-design.ts`, `shrink-image.ts`,
 `stamp-cards.ts`, `card-art.ts`, `fonts.ts` and `edit.tsx` have twins there.

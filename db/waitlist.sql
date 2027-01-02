@@ -26,6 +26,8 @@ create table if not exists stamps_waitlist (
 -- separately so this file also updates a table made before they existed.
 alter table stamps_waitlist add column if not exists card jsonb;
 alter table stamps_waitlist add column if not exists wants text[] not null default '{}';
+-- Optional, and as they typed it.
+alter table stamps_waitlist add column if not exists phone text;
 
 -- Tries per visitor per hour. `visitor` is a keyed hash, never an IP address.
 create table if not exists waitlist_attempts (

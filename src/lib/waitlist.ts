@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { IdeaKind } from "@/components/stamps/card-art";
 import { site } from "@/content/site";
-import { consentWording, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
+import { consentWording, ideas, LOYALTY_OPTIONS, PHONE_PATTERN } from "@/content/stamps";
 import { describeDesign, parseDesign, type CardDesign } from "./card-design";
 import { databaseConfigured, db } from "./db";
 import { sendEmail } from "./email";
@@ -10,6 +10,8 @@ export type Signup = {
   name: string;
   business: string;
   email: string;
+  /** Null when they didn't give one. */
+  phone: string | null;
   now: (typeof LOYALTY_OPTIONS)[number];
   pilot: boolean;
   /** Null when they didn't design one. */
@@ -34,11 +36,14 @@ export function parseSignup(body: unknown): Signup | null {
   const now = LOYALTY_OPTIONS.find((o) => o === b.now);
   const name = text(b.name, 120);
   const business = text(b.business, 120);
+  const phone = text(b.phone, 31);
   if (!name || !business || !now || email.length > 254 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return null;
   return {
     name,
     business,
     email,
+    // One we couldn't ring is left out, like a design we can't read.
+    phone: new RegExp(`^${PHONE_PATTERN}$`, "v").test(phone) ? phone : null,
     now,
     pilot: b.pilot === true,
     // A design we can't read is left out. It must never cost us the signup.
@@ -85,23 +90,26 @@ export type SaveResult = "joined" | "now_pilot" | "updated" | "already_joined";
 /**
  * Adds a signup. Someone who comes back can add to theirs, never take away:
  * ticking the pilot box makes them a pilot, and a new design or new wants
- * replace the old ones. Their name, business and answers stay as they were.
+ * replace the old ones. A phone number is added if there wasn't one. Their name,
+ * business and answers stay as they were.
  */
 export async function saveSignup(s: Signup): Promise<SaveResult> {
   const { rows } = await db().query<{ joined: boolean; now_pilot: boolean }>(
-    `insert into stamps_waitlist as w (name, salon, email, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign)
-     values ($1, $2, $3, $4, $5, case when $5 then now() end, $6, $7, $8, $9, $10, $11)
+    `insert into stamps_waitlist as w (name, salon, email, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign, phone)
+     values ($1, $2, $3, $4, $5, case when $5 then now() end, $6, $7, $8, $9, $10, $11, $12)
      on conflict (email) do update
        set pilot = w.pilot or excluded.pilot,
            pilot_at = coalesce(w.pilot_at, excluded.pilot_at),
            consent_wording = case when excluded.pilot and not w.pilot then excluded.consent_wording else w.consent_wording end,
            card = coalesce(excluded.card, w.card),
+           phone = coalesce(w.phone, excluded.phone),
            wants = case when excluded.wants = '{}' then w.wants else excluded.wants end
        where (excluded.pilot and not w.pilot)
           or (excluded.card is not null and excluded.card is distinct from w.card)
+          or (excluded.phone is not null and w.phone is null)
           or (excluded.wants <> '{}' and excluded.wants <> w.wants)
      returning xmax = 0 as joined, coalesce(pilot_at = now(), false) as now_pilot`,
-    [s.name, s.business, s.email, s.now, s.pilot, consentWording(s.pilot), s.card && JSON.stringify(s.card), s.wants, s.utmSource, s.utmMedium, s.utmCampaign],
+    [s.name, s.business, s.email, s.now, s.pilot, consentWording(s.pilot), s.card && JSON.stringify(s.card), s.wants, s.utmSource, s.utmMedium, s.utmCampaign, s.phone],
   );
   if (!rows.length) return "already_joined";
   if (rows[0].joined) return "joined";
@@ -133,6 +141,7 @@ export async function sendSignupEmails(s: Signup, result: SaveResult) {
             `Name: ${s.name}`,
             `Business: ${s.business}`,
             `Email: ${s.email}`,
+            `Phone: ${s.phone ?? "not given"}`,
             `Loyalty now: ${s.now}`,
             `Try it early: ${s.pilot ? "Yes, they’re happy to be contacted" : "No"}`,
             `Also wants: ${s.wants.map(titleOf).join(", ") || "nothing else"}`,
@@ -184,6 +193,7 @@ export type WaitlistRow = {
   name: string;
   business: string;
   email: string;
+  phone: string | null;
   loyalty_now: string;
   pilot: boolean;
   pilot_at: Date | null;
@@ -197,7 +207,7 @@ export type WaitlistRow = {
 
 export async function listSignups(): Promise<WaitlistRow[]> {
   const { rows } = await db().query<WaitlistRow>(
-    `select created_at, name, salon as business, email, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign
+    `select created_at, name, salon as business, email, phone, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign
      from stamps_waitlist order by created_at desc, id desc`,
   );
   return rows;
