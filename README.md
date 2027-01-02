@@ -98,6 +98,11 @@ isn't set up, or fails, signups are still saved and the log says so.
 `WAITLIST_ADMIN_PASSWORD`. "See the card" opens someone's design in the page's
 designer, without their logo or photo, which are beside the link.
 
+**Invite someone:** "Write the invite" opens an email to them, ready to check
+and send from your own mail app. Its link opens their card in the app once
+they've signed in. "Open in the app" is the same link, to copy. Opened while
+you're signed in to a shop of your own, it goes to that shop.
+
 **The number on the page:** once 10 businesses are waiting, `/stamps` says how
 many. It updates itself about once an hour, and counts a business once however
 many people joined from it. Delete your own test signups so they aren't counted.

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { site } from "@/content/site";
 import { ideas } from "@/content/stamps";
 import { describeDesign, type CardDesign } from "@/lib/card-design";
 import { databaseConfigured } from "@/lib/db";
@@ -59,9 +60,25 @@ const COLUMNS = [
 
 const wanted = (r: WaitlistRow) => ideas.filter((i) => r.wants.includes(i.kind)).map((i) => i.title).join(", ");
 
-/** Opens their design in the page's designer. Pictures are left out: they'd make the link too long. */
-function cardLink(card: CardDesign) {
-  return `/stamps#card=${encodeURIComponent(JSON.stringify({ ...card, logo: undefined, photo: undefined }))}`;
+/** Their design, for the end of a link. Pictures are left out: they'd make it too long. Mail apps end a link at a quote or a bracket, so those are written as codes too. */
+const cardHash = (card: CardDesign) =>
+  `#card=${encodeURIComponent(JSON.stringify({ ...card, logo: undefined, photo: undefined })).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+
+/** Where a new shop starts in the app, with their card if they designed one. It has them sign in first. */
+const appLink = ({ card }: WaitlistRow) => `${site.stampsAppUrl}/setup${card ? cardHash(card) : ""}`;
+
+/** An email to them, ready to read over and send from the owner's own mail app. */
+function invite(r: WaitlistRow) {
+  const pictures = [r.card?.logo && "logo", r.card?.photo && "photo"].filter(Boolean).join(" and ");
+  const body = [
+    `Hi ${r.name},`,
+    `There’s a place for ${r.business} on Kikai Stamps.`,
+    r.card ? "Open this link on the phone you’ll use in the shop. It has the card you designed:" : "Open this link on the phone you’ll use in the shop:",
+    appLink(r),
+    `It asks for your email and sends you a link to sign in. Open that on the same phone${r.card ? ", and your card will be there" : ""}.${pictures ? ` You’ll need to add your ${pictures} again.` : ""}`,
+    "Any trouble, just reply to this.",
+  ].join("\r\n\r\n");
+  return `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent("Your place on Kikai Stamps")}&body=${encodeURIComponent(body)}`;
 }
 
 /** Starts with a byte-order mark so Excel reads the curly quotes and accents correctly. */
@@ -89,7 +106,8 @@ function page(rows: WaitlistRow[]) {
         `<a href="mailto:${encodeURIComponent(r.email)}">${escapeHtml(r.email)}</a>`,
         escapeHtml(r.loyalty_now),
         r.pilot ? "Yes" : "",
-        r.card ? `<a href="${escapeHtml(cardLink(r.card))}" title="${escapeHtml(describeDesign(r.card))}">See the card</a> ${pictures.join(" ")}` : "",
+        r.card ? `<a href="${escapeHtml(`/stamps${cardHash(r.card)}`)}" title="${escapeHtml(describeDesign(r.card))}">See the card</a> ${pictures.join(" ")}` : "",
+        `<a class="do" href="${escapeHtml(appLink(r))}">Open in the app</a> <a class="do" href="${escapeHtml(invite(r))}">Write the invite</a>`,
         escapeHtml(wanted(r)),
         escapeHtml(from),
       ];
@@ -99,9 +117,10 @@ function page(rows: WaitlistRow[]) {
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stamps waitlist</title>
 <style>body{margin:0;padding:32px 24px;background:#fbfaf6;color:#1f2414;font:16px/1.5 system-ui,sans-serif}h1{font-weight:400;letter-spacing:-.03em;margin:0 0 4px}p{margin:0 0 20px;color:#646a58}
 a{color:#4a5a2a}.go{display:inline-block;background:#3f4a26;color:#fbfaf6;padding:10px 20px;border-radius:99px;text-decoration:none;margin-bottom:24px}
+.do{display:inline-block;border:1px solid #c9c7b8;padding:6px 14px;border-radius:99px;text-decoration:none;margin-right:4px}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 16px 10px 0;border-bottom:1px solid #e7e4da;white-space:nowrap}td img{height:40px;border-radius:6px;vertical-align:middle;margin-left:8px}th{color:#646a58;font-weight:500}</style></head>
 <body><h1>Stamps waitlist</h1><p>${rows.length} ${rows.length === 1 ? "signup" : "signups"}, ${pilots} asking to try it early</p>
 <a class="go" href="?format=csv">Download as a spreadsheet</a>
-<div class="wrap"><table><thead><tr><th>Joined</th><th>Business</th><th>Name</th><th>Email</th><th>Loyalty now</th><th>Try it early</th><th>Card</th><th>Also wants</th><th>Came from</th></tr></thead>
-<tbody>${body || '<tr><td colspan="9">Nobody has joined yet.</td></tr>'}</tbody></table></div></body></html>`;
+<div class="wrap"><table><thead><tr><th>Joined</th><th>Business</th><th>Name</th><th>Email</th><th>Loyalty now</th><th>Try it early</th><th>Card</th><th>Invite</th><th>Also wants</th><th>Came from</th></tr></thead>
+<tbody>${body || '<tr><td colspan="10">Nobody has joined yet.</td></tr>'}</tbody></table></div></body></html>`;
 }
