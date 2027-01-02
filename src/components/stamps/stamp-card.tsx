@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { FACES, TRADES, type Theme, type TradeName } from "@/content/stamp-cards";
-import { startingDesign, themeOf, type CardDesign } from "@/lib/card-design";
+import { inkOf, LOGO_AT, PHOTO_AT, photoBox, startingDesign, themeOf, type CardDesign } from "@/lib/card-design";
 import { background, ideaPicture, stamps, type IdeaKind, type Shape } from "./card-art";
 
 /** A made-up QR code: the right look, but it doesn't scan as anything. */
@@ -26,12 +26,29 @@ export function FakeQr({ className = "" }: { className?: string }) {
   );
 }
 
-function Drawing({ shapes }: { shapes: Shape[] }) {
+/** `logo` is the id of the shop's own icon, drawn once by <Logo /> and reused. */
+function Drawing({ shapes, logo }: { shapes: Shape[]; logo?: string }) {
   return shapes.map((s, i) => {
     const paint = { fill: s.fill ?? "none", stroke: s.stroke, strokeWidth: s.width, opacity: s.opacity === 1 ? undefined : s.opacity };
     if ("d" in s) return <path key={i} d={s.d} transform={s.transform} {...paint} />;
+    if ("logo" in s) return <use key={i} href={`#${logo}`} transform={`translate(${s.x - s.r} ${s.y - s.r}) scale(${s.r / 50})`} opacity={s.opacity} />;
     return <use key={i} href={`#stamp-${s.icon}`} x={-s.size / 2} y={-s.size / 2} width={s.size} height={s.size} transform={`translate(${s.x} ${s.y})${s.turn ? ` rotate(${s.turn})` : ""}`} {...paint} />;
   });
+}
+
+/** The shop's icon where they put it, in a circle 100 across. */
+function Logo({ logo, at = LOGO_AT, id }: { logo: string; at?: CardDesign["logoAt"]; id: string }) {
+  return (
+    <>
+      <clipPath id={`${id}-circle`}>
+        <circle cx="50" cy="50" r="50" />
+      </clipPath>
+      <g id={id} clipPath={`url(#${id}-circle)`}>
+        <rect width="100" height="100" fill={at.back} />
+        <image href={logo} width="100" height="100" transform={`translate(${50 + at.x} ${50 + at.y}) scale(${at.zoom}) translate(-50 -50)`} />
+      </g>
+    </>
+  );
 }
 
 /**
@@ -47,23 +64,26 @@ function Pass({
   left,
   right,
   className = "",
+  codeClass = "",
 }: {
-  design: Pick<CardDesign, "name" | "face" | "stamp" | "logo">;
+  design: CardDesign;
   theme: Theme;
   corner: [label: string, value: string];
   picture: ReactNode;
   left: [label: string, value: string];
   right: [label: string, value: string];
   className?: string;
+  codeClass?: string;
 }) {
   const face = FACES[design.face];
+  const badge = useId();
   return (
     <div className={`@container text-left ${className}`}>
-      <div className="overflow-hidden rounded-[4.6cqw] shadow-card" style={{ background: theme.body, color: theme.ink }}>
+      <div className="overflow-hidden rounded-[4.6cqw] shadow-card" style={{ background: theme.body, color: inkOf(design) }}>
         <div className="flex h-[18cqw] items-center justify-between gap-[3cqw] px-[4.5cqw]">
           <span className="flex min-w-0 items-center gap-[2.8cqw]">
             <svg aria-hidden="true" viewBox="0 0 100 100" className="size-[10.6cqw] flex-none rounded-full" style={{ background: theme.ink, fill: theme.body }}>
-              {design.logo ? <image href={design.logo} width="100" height="100" preserveAspectRatio="xMidYMid slice" /> : <use href={`#stamp-${design.stamp}`} x="19" y="19" width="62" height="62" />}
+              {design.logo ? <Logo logo={design.logo} at={design.logoAt} id={badge} /> : <use href={`#stamp-${design.stamp}`} x="19" y="19" width="62" height="62" />}
             </svg>
             <span
               className="line-clamp-2 min-w-0 leading-[1.08] wrap-anywhere"
@@ -89,7 +109,7 @@ function Pass({
               </span>
             ))}
           </div>
-          <FakeQr className="size-[27cqw] self-center rounded-[2.4cqw]" />
+          <FakeQr className={`size-[27cqw] self-center rounded-[2.4cqw] ${codeClass}`} />
         </div>
       </div>
     </div>
@@ -98,15 +118,18 @@ function Pass({
 
 const BAND = { "aria-hidden": true, viewBox: "0 0 375 144", className: "absolute inset-0 size-full", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-/** `landing` plays the newest stamp's animation; leave it off for a card nobody has just stamped. */
-export function StampCard({ design, filled, landing = false, className }: { design: CardDesign; filled: number; landing?: boolean; className?: string }) {
+/** `landing` plays the newest stamp's animation; leave it off for a card nobody has just stamped. `codeClass` can hide the code where there's no room. */
+export function StampCard({ design, filled, landing = false, className, codeClass }: { design: CardDesign; filled: number; landing?: boolean; className?: string; codeClass?: string }) {
   const theme = themeOf(design.colour);
   const on = Math.min(filled, design.goal);
   const left = design.goal - on;
   const photo = design.look === "photo";
+  const at = design.photoAt ?? PHOTO_AT;
+  const logo = useId();
   return (
     <Pass
       className={className}
+      codeClass={codeClass}
       design={design}
       theme={theme}
       corner={["Stamps", `${on}/${design.goal}`]}
@@ -114,18 +137,23 @@ export function StampCard({ design, filled, landing = false, className }: { desi
       right={["Customer", TRADES[design.trade].customer]}
       picture={
         <svg {...BAND}>
+          {design.logo && design.logoStamp && (
+            <defs>
+              <Logo logo={design.logo} at={design.logoAt} id={logo} />
+            </defs>
+          )}
           {photo && design.photo && (
             <>
-              <image href={design.photo} width="375" height="144" preserveAspectRatio="xMidYMid slice" />
-              <rect width="375" height="144" opacity="0.3" />
+              <image href={design.photo} {...photoBox(at, 375, 144)} preserveAspectRatio="none" />
+              <rect width="375" height="144" fill="#000000" opacity={at.dark / 100} />
             </>
           )}
           {photo && !design.photo && <use href="#stamp-image" x="142" y="27" width="90" height="90" fill={theme.first} opacity="0.6" />}
           <Drawing shapes={background(design.trade, design.look, theme)} />
-          {stamps(design.goal, on, design.stamp, theme, photo).map((shapes, i) => (
+          {stamps(design, on, theme).map((shapes, i) => (
             // The key changes when a stamp lands, so the animation starts.
             <g key={`${i}-${i < on}`} className={landing && i === on - 1 ? "origin-center animate-stamp [transform-box:fill-box]" : undefined}>
-              <Drawing shapes={shapes} />
+              <Drawing shapes={shapes} logo={logo} />
             </g>
           ))}
         </svg>

@@ -2,19 +2,17 @@
 
 import { Check } from "@phosphor-icons/react/ssr";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { TRADES, type TradeName } from "@/content/stamp-cards";
-import { startingDesign } from "@/lib/card-design";
+import { GOAL, TRADES, type TradeName } from "@/content/stamp-cards";
+import { midSentence, startingDesign } from "@/lib/card-design";
 import { prefersStill, useFirstSight } from "./hooks";
 import { Phone } from "./parts";
 import { StampCard } from "./stamp-card";
 
-const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
-
 /** Three made-up customers, each with their card open on their phone. */
 const PEOPLE: { trade: TradeName; from: number }[] = [
-  { trade: "cafe", from: 8 },
+  { trade: "cafe", from: 6 },
   { trade: "hair", from: 5 },
-  { trade: "dogs", from: 6 },
+  { trade: "dogs", from: 7 },
 ];
 
 /**
@@ -54,8 +52,7 @@ export function ScanDemo({ children }: { children: ReactNode }) {
     setLast(who);
     setPhase("reading");
     later(950, () => {
-      const goal = TRADES[PEOPLE[who].trade].goal;
-      setFilled((all) => all.map((n, i) => (i !== who ? n : n >= goal ? 0 : n + 1)));
+      setFilled((all) => all.map((n, i) => (i !== who ? n : n >= GOAL.first ? 0 : n + 1)));
       setPhase("stamped");
     });
     later(2700, () => setAway(null));
@@ -101,9 +98,9 @@ export function ScanDemo({ children }: { children: ReactNode }) {
       ? null
       : count === 0
         ? { title: `${person.customer}’s reward is used`, body: "Their next card has started." }
-        : count === person.goal
+        : count === GOAL.first
           ? { title: `${person.customer}’s card is full`, body: `${person.rewards[0]} is ready.` }
-          : { title: `${person.customer} is stamped`, body: `${person.goal - count} more until ${lowerFirst(person.rewards[0])}.` };
+          : { title: `${person.customer} is stamped`, body: `${GOAL.first - count} more until ${midSentence(person.rewards[0])}.` };
 
   return (
     <div ref={scene} className="grid grid-cols-1 items-center gap-x-[clamp(32px,6vw,96px)] gap-y-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -123,7 +120,7 @@ export function ScanDemo({ children }: { children: ReactNode }) {
               >
                 <button
                   type="button"
-                  aria-label={`Hold ${t.customer}’s phone up to the camera. ${t.business}, ${filled[i]} of ${t.goal} stamps`}
+                  aria-label={`Hold ${t.customer}’s phone up to the camera. ${t.business}, ${filled[i]} of ${GOAL.first} stamps`}
                   onClick={(e) => (!justDragged.current || !e.detail) && holdUp(i)} // detail is 0 from the keyboard
                   onPointerDown={(e) => down(e, i)}
                   onPointerMove={move}
@@ -137,7 +134,7 @@ export function ScanDemo({ children }: { children: ReactNode }) {
                 <span className="mt-2.5 block text-center text-[15px] leading-tight font-semibold">
                   {t.customer}
                   <span className="block font-normal text-on-forest-soft tabular-nums">
-                    {filled[i]} of {t.goal}
+                    {filled[i]} of {GOAL.first}
                   </span>
                 </span>
               </li>

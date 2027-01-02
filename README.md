@@ -32,6 +32,7 @@ src/content/site.ts every claim, figure and FAQ on the site
 src/content/stamps.ts  the Stamps page's wording, including the consent people agree to
 src/content/stamp-cards.ts  the card designer's choices: trades, colours, lettering, stamps
 src/components/stamps/ everything on /stamps, including the cards and the designer
+src/lib/card-design.ts what a card can be, and the check every saved one goes through
 db/waitlist.sql     the waitlist's tables
 public/images/      hero photography, plus real screenshots of the CRM
 ```
@@ -71,6 +72,11 @@ it has its own header, footer and look.
 
 Someone who joins twice can only add to their signup: ticking the box to try it
 early, or sending a new card design or new wants. Everything else stays.
+
+The card itself is shared with the app: `card-design.ts`, `shrink-image.ts`,
+`stamp-cards.ts`, `card-art.ts`, `fonts.ts` and `edit.tsx` have twins there.
+Change both, and put the app live first: an older app turns away a card it
+doesn't know how to draw.
 
 To switch it on:
 

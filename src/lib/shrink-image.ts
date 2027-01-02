@@ -1,4 +1,4 @@
-import { LOGO_MAX, PHOTO_MAX } from "./card-design";
+import { LOGO_AT, LOGO_MAX, PHOTO_AT, PHOTO_MAX, PHOTO_RANGE, type CardDesign } from "./card-design";
 
 /** Reads a picture someone chose. Rejects if the browser can't show it. */
 async function load(file: File) {
@@ -21,32 +21,42 @@ function canvasOf(width: number, height: number) {
   return { canvas, pen: canvas.getContext("2d", { willReadFrequently: true })! };
 }
 
-/** As a JPEG small enough for the waitlist to keep. Redrawing also drops the camera's details, such as where it was taken. */
-function jpeg(canvas: HTMLCanvasElement, max: number) {
-  for (const quality of [0.88, 0.7, 0.5, 0.3]) {
+/** As a file small enough to store with the design. Redrawing also drops the camera's details, such as where it was taken. */
+function pack(canvas: HTMLCanvasElement, max: number) {
+  for (const quality of [0.86, 0.72, 0.58, 0.44]) {
     const url = canvas.toDataURL("image/jpeg", quality);
     if (url.length <= max) return url;
+  }
+  return null;
+}
+
+/** All of the picture, as the owner chooses later which part shows. Big enough to be enlarged a little. */
+export async function shrinkPhoto(file: File): Promise<Pick<CardDesign, "photo" | "photoAt">> {
+  const image = await load(file);
+  const shape = image.naturalWidth / image.naturalHeight;
+  // Long and thin enough and there'd be nothing to see.
+  if (shape < PHOTO_RANGE.shape[0] || shape > PHOTO_RANGE.shape[1]) throw new Error("too thin");
+  for (const longest of [1400, 1100, 800, 560]) {
+    const scale = Math.min(1, longest / Math.max(image.naturalWidth, image.naturalHeight));
+    const { canvas, pen } = canvasOf(Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale)));
+    // A see-through picture would otherwise turn black.
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const photo = pack(canvas, PHOTO_MAX);
+    if (photo) return { photo, photoAt: { ...PHOTO_AT, shape } };
   }
   throw new Error("too big");
 }
 
-/** Cropped to the card's wide picture. */
-export async function shrinkPhoto(file: File) {
-  const image = await load(file);
-  const { canvas, pen } = canvasOf(750, 288);
-  const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-  const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
-  pen.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-  return jpeg(canvas, PHOTO_MAX);
-}
-
 /**
- * Fitted to the round badge. A solid square fills it. Anything else sits
- * inside with space round it, on white, or on black when the logo is pale.
+ * Fitted to a square. A solid picture starts by filling the round badge, in a
+ * circle of its own edge's colour. Anything else starts with its corners
+ * inside, on white, or on near-black when the logo is pale.
  */
-export async function shrinkLogo(file: File) {
+export async function shrinkLogo(file: File): Promise<Pick<CardDesign, "logo" | "logoAt">> {
   const image = await load(file);
-  const size = 192;
+  const size = 256;
   const fit = Math.min(size / image.naturalWidth, size / image.naturalHeight);
   const [w, h] = [image.naturalWidth * fit, image.naturalHeight * fit];
   const plain = canvasOf(size, size);
@@ -60,13 +70,20 @@ export async function shrinkLogo(file: File) {
     seen += alpha;
     light += (alpha * (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114)) / 255;
   }
+  if (!seen) throw new Error("nothing to see");
   const solid = seen > size * size * 0.97;
+  const corner = `#${[...pixels.slice(0, 3)].map((c) => c.toString(16).padStart(2, "0")).join("")}` as const;
+  const back = solid ? corner : light / seen > 0.8 ? "#1c1a1e" : LOGO_AT.back;
+  const logoAt = { ...LOGO_AT, back, zoom: solid ? 1 : +((size * 0.92) / Math.hypot(w, h)).toFixed(3) };
 
+  const png = plain.canvas.toDataURL("image/png");
+  if (png.length <= LOGO_MAX) return { logo: png, logoAt };
+  // Too detailed for a PNG. A JPEG can't be see-through, so it takes its circle's colour with it.
   const { canvas, pen } = canvasOf(size, size);
-  pen.fillStyle = !solid && light / seen > 0.8 ? "#1c1a1e" : "#ffffff";
+  pen.fillStyle = back;
   pen.fillRect(0, 0, size, size);
-  // As big as its corners allow inside the circle.
-  const inset = solid ? 1 : (size * 0.92) / Math.hypot(w, h);
-  pen.drawImage(plain.canvas, (size * (1 - inset)) / 2, (size * (1 - inset)) / 2, size * inset, size * inset);
-  return jpeg(canvas, LOGO_MAX);
+  pen.drawImage(plain.canvas, 0, 0);
+  const logo = pack(canvas, LOGO_MAX);
+  if (!logo) throw new Error("too big");
+  return { logo, logoAt };
 }

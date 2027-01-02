@@ -1,5 +1,6 @@
-import type { Goal, LookName, StampName, Theme, TradeName } from "@/content/stamp-cards";
+import type { LookName, StampName, Theme, TradeName } from "@/content/stamp-cards";
 import { TRADES } from "@/content/stamp-cards";
+import type { CardDesign } from "@/lib/card-design";
 import type { StampIconName } from "./stamp-icons";
 
 /**
@@ -9,6 +10,8 @@ import type { StampIconName } from "./stamp-icons";
 export type Shape = { fill?: string; stroke?: string; width?: number; opacity?: number; transform?: string } & (
   | { d: string }
   | { icon: StampIconName; x: number; y: number; size: number; turn?: number }
+  /** The shop's own logo, in a circle. */
+  | { logo: true; x: number; y: number; r: number }
 );
 
 const f = (v: number) => +v.toFixed(1);
@@ -97,6 +100,12 @@ const ARTWORK: Record<TradeName, (t: Theme) => Shape[]> = {
       line(circle(x, y, r), colour, 3.5),
       line(`M${f(x - r * 0.6)} ${f(y - r * 0.2)}a${f(r * 0.62)} ${f(r * 0.62)} 0 0 1 ${f(r * 0.44)} ${f(-r * 0.46)}`, WHITE, 3.5, 0.95),
     ]),
+  // Overlapping circles.
+  other: ({ body, first, second }) =>
+    ([[10, 30, 58], [96, 128, 50], [176, 20, 44], [262, 116, 62], [352, 26, 54]] as const).flatMap(([x, y, r], i) => [
+      fill(circle(x, y, r), i % 2 ? second : first, 0.9),
+      fill(circle(x + r * 0.45, y + r * 0.3, f(r * 0.55)), i % 2 ? first : body, 0.85),
+    ]),
 };
 
 /** What's behind the stamps. A photo is drawn by the card itself. */
@@ -109,19 +118,41 @@ export function background(trade: TradeName, look: LookName, theme: Theme): Shap
   });
 }
 
+/** Where the stamps go: `wide` is the card's band, `tall` the almost square picture on Google's card (375 by 295). */
+type Layout = "wide" | "tall";
+const spots: Record<Layout, (goal: number) => { r: number; at: [number, number][] }> = {
+  wide: (goal) => {
+    const rows = goal <= 5 ? 1 : goal <= 12 ? 2 : 3;
+    const columns = Math.ceil(goal / rows);
+    const [r, gap] = rows === 1 ? [30, 70] : rows === 3 ? [19, 49] : ({ 3: [27, 74], 4: [27, 70], 5: [25, 64], 6: [23, 56] } as Record<number, [number, number]>)[columns];
+    // A short last row sits in the middle.
+    return place({ r, gap, down: rows === 3 ? 45 : 66, middle: 72, rows: times(rows, (row) => Math.min(columns, goal - row * columns)) });
+  },
+  tall: (goal) => {
+    const count = goal <= 3 ? 1 : goal <= 6 ? 2 : goal <= 12 ? 3 : 4;
+    const [each, over] = [Math.floor(goal / count), goal % count];
+    // The rows that take one more, so the picture looks even.
+    const longer = ({ 3: [[], [1], [0, 2]], 4: [[], [0], [1, 2], [0, 1, 2]] } as Record<number, number[][]>)[count]?.[over] ?? [0].slice(0, over);
+    const gap = Math.min(112, 350 / Math.ceil(goal / count));
+    const down = Math.min(116, 272 / count);
+    return place({ r: Math.min(gap, down) * 0.41, gap, down, middle: 147.5, rows: times(count, (row) => each + (longer.includes(row) ? 1 : 0)) });
+  },
+};
+const place = ({ r, gap, down, middle, rows }: { r: number; gap: number; down: number; middle: number; rows: number[] }) => ({
+  r: f(r),
+  at: rows.flatMap((n, row) => times(n, (i): [number, number] => [f(187.5 + (i - (n - 1) / 2) * gap), f(middle + (row - (rows.length - 1) / 2) * down)])),
+});
+
 /** One entry per stamp, so each can move by itself when it lands. The last is the reward. */
-export function stamps(goal: Goal, filled: number, stamp: StampName, theme: Theme, small: boolean): Shape[][] {
-  const columns = goal === 6 ? 3 : goal / 2;
-  const r = (goal === 10 ? 25 : 27) - (small ? 4 : 0);
-  const gap = { 6: 74, 8: 70, 10: 64 }[goal];
-  return times(goal, (i) => {
-    const x = 187.5 + ((i % columns) - (columns - 1) / 2) * gap;
-    const y = i < columns ? 39 : 105;
+export function stamps({ goal, stamp, logo, logoStamp }: Pick<CardDesign, "goal" | "stamp" | "logo" | "logoStamp">, filled: number, theme: Theme, layout: Layout = "wide"): Shape[][] {
+  const { r, at } = spots[layout](goal);
+  return at.map(([x, y], i) => {
     const on = i < filled;
+    const last = i === goal - 1;
     return [
       fill(circle(x, y, r), on ? theme.ink : theme.band, on ? 1 : 0.9),
+      logo && logoStamp && !last ? { logo: true, x, y, r, opacity: on ? 1 : 0.35 } : icon(last ? "gift" : stamp, x, y, r * 1.12, on ? theme.body : theme.ink, on ? 1 : 0.6),
       line(circle(x, y, on ? r + 1.5 : r), on ? theme.band : theme.ink, on ? 4 : 1.6, on ? 1 : 0.65),
-      icon(i === goal - 1 ? "gift" : stamp, x, y, r * 1.12, on ? theme.body : theme.ink, on ? 1 : 0.6),
     ];
   });
 }
