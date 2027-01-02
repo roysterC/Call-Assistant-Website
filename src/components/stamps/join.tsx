@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { TRADES } from "@/content/stamp-cards";
 import { site } from "@/content/site";
-import { consent, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
+import { consent, ideas, LOYALTY_OPTIONS, PHONE_PATTERN } from "@/content/stamps";
 import { useDesign } from "./design-state";
 import { button, Choice, Heading } from "./parts";
 import { StampCard } from "./stamp-card";
@@ -101,6 +101,15 @@ function WaitlistForm() {
         Email
         <input name="email" type="email" required maxLength={254} autoComplete="email" className={input} />
       </label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="phone" className="text-[15px] font-semibold">
+          Phone number (optional)
+        </label>
+        <input id="phone" name="phone" type="tel" pattern={PHONE_PATTERN} title="A phone number, using only digits, spaces, +, - and brackets" autoComplete="tel" aria-describedby="phone-note" className={input} />
+        <span id="phone-note" className="text-sm text-muted">
+          {consent.phone}
+        </span>
+      </div>
       <label className={labelCls}>
         How do you run loyalty now?
         <select name="now" required defaultValue="" className={`${input} px-3`}>

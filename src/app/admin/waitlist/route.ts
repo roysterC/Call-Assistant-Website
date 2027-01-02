@@ -47,6 +47,7 @@ const COLUMNS = [
   "name",
   "business",
   "email",
+  "phone",
   "loyalty_now",
   "pilot",
   "pilot_at",
@@ -57,6 +58,12 @@ const COLUMNS = [
   "utm_medium",
   "utm_campaign",
 ] as const satisfies (keyof WaitlistRow)[];
+
+/** A space after the fifth digit, or a spreadsheet takes 07700900123 for a number and drops its 0. */
+const asWords = (phone: string | null) => phone?.replace(/^(\d{5})(?=\d+$)/, "$1 ") ?? null;
+
+/** As a phone dials it: "+44 (0)20 7946 0958" has a 0 you leave out from abroad. */
+const dialled = (phone: string) => phone.replace(/^(\+.*?)\(0\)/, "$1").replace(/[^\d+]/g, "");
 
 const wanted = (r: WaitlistRow) => ideas.filter((i) => r.wants.includes(i.kind)).map((i) => i.title).join(", ");
 
@@ -88,7 +95,7 @@ function csv(rows: WaitlistRow[]) {
     // A spreadsheet would run a cell starting with one of these as a formula, and anyone can type one into the form.
     return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
   };
-  return "\uFEFF" + [COLUMNS.join(","), ...rows.map((r) => COLUMNS.map((c) => cell(c === "card" ? r.card && describeDesign(r.card) : c === "wants" ? wanted(r) : r[c])).join(","))].join("\r\n") + "\r\n";
+  return "\uFEFF" + [COLUMNS.join(","), ...rows.map((r) => COLUMNS.map((c) => cell(c === "card" ? r.card && describeDesign(r.card) : c === "wants" ? wanted(r) : c === "phone" ? asWords(r.phone) : r[c])).join(","))].join("\r\n") + "\r\n";
 }
 
 function page(rows: WaitlistRow[]) {
@@ -104,6 +111,7 @@ function page(rows: WaitlistRow[]) {
         escapeHtml(r.business),
         escapeHtml(r.name),
         `<a href="mailto:${encodeURIComponent(r.email)}">${escapeHtml(r.email)}</a>`,
+        r.phone ? `<a href="tel:${dialled(r.phone)}">${escapeHtml(r.phone)}</a>` : "",
         escapeHtml(r.loyalty_now),
         r.pilot ? "Yes" : "",
         r.card ? `<a href="${escapeHtml(`/stamps${cardHash(r.card)}`)}" title="${escapeHtml(describeDesign(r.card))}">See the card</a> ${pictures.join(" ")}` : "",
@@ -121,6 +129,6 @@ a{color:#4a5a2a}.go{display:inline-block;background:#3f4a26;color:#fbfaf6;paddin
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 16px 10px 0;border-bottom:1px solid #e7e4da;white-space:nowrap}td img{height:40px;border-radius:6px;vertical-align:middle;margin-left:8px}th{color:#646a58;font-weight:500}</style></head>
 <body><h1>Stamps waitlist</h1><p>${rows.length} ${rows.length === 1 ? "signup" : "signups"}, ${pilots} asking to try it early</p>
 <a class="go" href="?format=csv">Download as a spreadsheet</a>
-<div class="wrap"><table><thead><tr><th>Joined</th><th>Business</th><th>Name</th><th>Email</th><th>Loyalty now</th><th>Try it early</th><th>Card</th><th>Invite</th><th>Also wants</th><th>Came from</th></tr></thead>
-<tbody>${body || '<tr><td colspan="10">Nobody has joined yet.</td></tr>'}</tbody></table></div></body></html>`;
+<div class="wrap"><table><thead><tr><th>Joined</th><th>Business</th><th>Name</th><th>Email</th><th>Phone</th><th>Loyalty now</th><th>Try it early</th><th>Card</th><th>Invite</th><th>Also wants</th><th>Came from</th></tr></thead>
+<tbody>${body || '<tr><td colspan="11">Nobody has joined yet.</td></tr>'}</tbody></table></div></body></html>`;
 }
