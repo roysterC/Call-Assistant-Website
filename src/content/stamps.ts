@@ -9,8 +9,6 @@ export const LOYALTY_OPTIONS = ["Paper stamp cards", "An app or booking system",
 export const PHONE_PATTERN = "[0-9+\\(\\) \\-]{7,30}";
 
 export const consent = {
-  /** Under the phone box, which is optional. */
-  phone: "Only if you’re happy for us to ring you.",
   /** Under the form's button. Everyone who joins agrees to this. */
   notice: "We’ll use these details, and the card you designed, only to contact you about Kikai Stamps.",
   /** Beside the tick box. */

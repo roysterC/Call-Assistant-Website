@@ -49,6 +49,16 @@ export function Join() {
   );
 }
 
+/** A label with an asterisk. Hidden from screen readers, which already say the box is required. */
+function Required({ children }: { children: string }) {
+  return (
+    <span>
+      {children}
+      <span aria-hidden="true" className="text-berry-text"> *</span>
+    </span>
+  );
+}
+
 function WaitlistForm() {
   const { design, touched, ownName, wants, toggleWant } = useDesign();
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
@@ -90,28 +100,23 @@ function WaitlistForm() {
     // method="post" keeps the details out of the address bar if the form is sent before the script has loaded.
     <form method="post" onSubmit={submit} className="relative flex flex-col gap-4.5 rounded-panel bg-surface p-[clamp(22px,3vw,40px)] text-ink">
       <label className={labelCls}>
-        Your name
+        <Required>Your name</Required>
         <input name="name" required maxLength={120} autoComplete="name" className={input} />
       </label>
       <label className={labelCls}>
-        Business name
+        <Required>Business name</Required>
         <input name="business" required maxLength={120} autoComplete="organization" value={business ?? ownName} onChange={(e) => setBusiness(e.target.value)} className={input} />
       </label>
       <label className={labelCls}>
-        Email
+        <Required>Email</Required>
         <input name="email" type="email" required maxLength={254} autoComplete="email" className={input} />
       </label>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="phone" className="text-[15px] font-semibold">
-          Phone number (optional)
-        </label>
-        <input id="phone" name="phone" type="tel" pattern={PHONE_PATTERN} title="A phone number, using only digits, spaces, +, - and brackets" autoComplete="tel" aria-describedby="phone-note" className={input} />
-        <span id="phone-note" className="text-sm text-muted">
-          {consent.phone}
-        </span>
-      </div>
       <label className={labelCls}>
-        How do you run loyalty now?
+        Phone number
+        <input name="phone" type="tel" pattern={PHONE_PATTERN} title="A phone number, using only digits, spaces, +, - and brackets" autoComplete="tel" className={input} />
+      </label>
+      <label className={labelCls}>
+        <Required>How do you run loyalty now?</Required>
         <select name="now" required defaultValue="" className={`${input} px-3`}>
           <option value="" disabled>
             Choose one
@@ -123,7 +128,7 @@ function WaitlistForm() {
       </label>
       <div role="group" aria-labelledby="wants" className="flex flex-col gap-2.5">
         <span id="wants" className="text-[15px] font-semibold">
-          Anything else you’d use? (optional)
+          Anything else you’d use?
         </span>
         <div className="flex flex-wrap gap-2">
           {ideas.map((i) => (
