@@ -1,16 +1,17 @@
 import { createHmac } from "node:crypto";
 import type { IdeaKind } from "@/components/stamps/card-art";
 import { site } from "@/content/site";
-import { consentWording, ideas, LOYALTY_OPTIONS, PHONE_PATTERN } from "@/content/stamps";
+import { consentWording, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
 import { describeDesign, parseDesign, type CardDesign } from "./card-design";
 import { databaseConfigured, db } from "./db";
 import { sendEmail } from "./email";
+import { HOME_CODE, internationalNumber } from "./phone";
 
 export type Signup = {
   name: string;
   business: string;
   email: string;
-  /** Null when they didn't give one. */
+  /** With its country code, as "+44 7700900123". Null when they didn't give one. */
   phone: string | null;
   now: (typeof LOYALTY_OPTIONS)[number];
   pilot: boolean;
@@ -36,14 +37,13 @@ export function parseSignup(body: unknown): Signup | null {
   const now = LOYALTY_OPTIONS.find((o) => o === b.now);
   const name = text(b.name, 120);
   const business = text(b.business, 120);
-  const phone = text(b.phone, 31);
   if (!name || !business || !now || email.length > 254 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return null;
   return {
     name,
     business,
     email,
     // One we couldn't ring is left out, like a design we can't read.
-    phone: new RegExp(`^${PHONE_PATTERN}$`, "v").test(phone) ? phone : null,
+    phone: internationalNumber(text(b.phone_code, 4) || HOME_CODE, text(b.phone, 41)),
     now,
     pilot: b.pilot === true,
     // A design we can't read is left out. It must never cost us the signup.
@@ -210,5 +210,6 @@ export async function listSignups(): Promise<WaitlistRow[]> {
     `select created_at, name, salon as business, email, phone, loyalty_now, pilot, pilot_at, consent_wording, card, wants, utm_source, utm_medium, utm_campaign
      from stamps_waitlist order by created_at desc, id desc`,
   );
-  return rows;
+  // The first few numbers were saved as typed, without a code.
+  return rows.map((r) => ({ ...r, phone: r.phone && (internationalNumber(HOME_CODE, r.phone) ?? r.phone) }));
 }

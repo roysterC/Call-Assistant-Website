@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { CaretDown } from "@phosphor-icons/react/ssr";
+import { DIAL_CODES } from "@/content/dial-codes";
 import { TRADES } from "@/content/stamp-cards";
 import { site } from "@/content/site";
-import { consent, ideas, LOYALTY_OPTIONS, PHONE_PATTERN } from "@/content/stamps";
+import { consent, ideas, LOYALTY_OPTIONS } from "@/content/stamps";
+import { HOME_CODE, internationalNumber } from "@/lib/phone";
 import { useDesign } from "./design-state";
 import { button, Choice, Heading } from "./parts";
 import { StampCard } from "./stamp-card";
@@ -49,6 +52,48 @@ export function Join() {
   );
 }
 
+/** The number, beside the country code it starts with. */
+function Phone() {
+  const [code, setCode] = useState(HOME_CODE);
+  const box = useRef<HTMLInputElement>(null);
+  // The browser keeps refusing to send the form until this is cleared.
+  const clear = () => box.current?.setCustomValidity("");
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor="phone" className="text-[15px] font-semibold">
+        Phone number
+      </label>
+      <div className="flex gap-2">
+        {/* The list names each country, but the closed box has room for the code alone, so that's drawn over it. */}
+        <div className="relative w-24 flex-none">
+          <select
+            name="phone_code"
+            aria-label="Country code"
+            autoComplete="tel-country-code"
+            defaultValue={HOME_CODE}
+            onChange={(e) => {
+              setCode(e.target.value);
+              clear();
+            }}
+            className={`${input} cursor-pointer appearance-none text-transparent`}
+          >
+            {DIAL_CODES.map(([country, dial]) => (
+              <option key={country} value={dial} className="bg-surface text-ink">
+                {country} (+{dial})
+              </option>
+            ))}
+          </select>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-between px-4 text-[17px]">
+            +{code}
+            <CaretDown size={14} weight="bold" />
+          </span>
+        </div>
+        <input ref={box} id="phone" name="phone" type="tel" maxLength={40} autoComplete="tel-national" onInput={clear} className={`${input} min-w-0 flex-1`} />
+      </div>
+    </div>
+  );
+}
+
 /** A label with an asterisk. Hidden from screen readers, which already say the box is required. */
 function Required({ children }: { children: string }) {
   return (
@@ -69,6 +114,12 @@ function WaitlistForm() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const { pilot, ...fields } = Object.fromEntries(new FormData(e.currentTarget));
+    if (fields.phone && !internationalNumber(String(fields.phone_code), String(fields.phone))) {
+      const box = e.currentTarget.elements.namedItem("phone") as HTMLInputElement;
+      box.setCustomValidity("Please check this number and its country code.");
+      box.reportValidity();
+      return;
+    }
     // The campaign tags on the link that brought them here, if any.
     const query = new URLSearchParams(location.search);
     const utm = Object.fromEntries(["utm_source", "utm_medium", "utm_campaign"].map((k) => [k, query.get(k)]));
@@ -111,10 +162,7 @@ function WaitlistForm() {
         <Required>Email</Required>
         <input name="email" type="email" required maxLength={254} autoComplete="email" className={input} />
       </label>
-      <label className={labelCls}>
-        Phone number
-        <input name="phone" type="tel" pattern={PHONE_PATTERN} title="A phone number, using only digits, spaces, +, - and brackets" autoComplete="tel" className={input} />
-      </label>
+      <Phone />
       <label className={labelCls}>
         <Required>How do you run loyalty now?</Required>
         <select name="now" required defaultValue="" className={`${input} px-3`}>
