@@ -27,7 +27,7 @@ export const site = {
   privacyUrl: "/privacy",
   termsUrl: "/terms",
   /** Where the legal pages send questions and data requests. */
-  contactEmail: "roy962002@hotmail.com",
+  contactEmail: "hello@getkikai.com",
   bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL || "/start",
 };
 
