@@ -3,7 +3,7 @@
 import { Check, Pause, Play } from "@phosphor-icons/react/ssr";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FACES, THEMES, TRADES } from "@/content/stamp-cards";
-import { themeOf } from "@/lib/card-design";
+import { inkOf, midSentence, themeOf } from "@/lib/card-design";
 import { useDesign } from "./design-state";
 import { prefersStill, useFirstSight } from "./hooks";
 import { button, Heading, PhoneMessage } from "./parts";
@@ -100,8 +100,8 @@ export function GettingACard() {
   const reward = design.reward || "a reward";
   const customer = TRADES[design.trade].customer;
   const email = `${customer.toLowerCase()}@example.com`;
-  const paint = { background: theme.body, color: theme.ink };
-  const signWords = touched ? `${design.goal} stamps, then ${reward[0].toLowerCase()}${reward.slice(1)}` : "Your 10th coffee is on us";
+  const paint = { background: theme.body, color: inkOf(design) };
+  const signWords = `${design.goal} stamps, then ${midSentence(reward)}`;
 
   const signOut = now >= AT.form;
   const tillIn = now >= AT.till;

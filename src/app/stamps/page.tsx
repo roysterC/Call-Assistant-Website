@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Anton, Caprasimo, Italiana, Unbounded } from "next/font/google";
 import Link from "next/link";
 import { Check, Plus, X } from "@phosphor-icons/react/ssr";
 import { DesignProvider } from "@/components/stamps/design-state";
 import { Designer } from "@/components/stamps/designer";
+import { cardFonts } from "@/components/stamps/fonts";
 import { Ideas } from "@/components/stamps/ideas";
 import { Join } from "@/components/stamps/join";
 import { GettingACard } from "@/components/stamps/getting-a-card";
@@ -23,12 +23,6 @@ import { businessesWaiting } from "@/lib/waitlist";
  * Kikai Stamps: a product of its own, for any business, so the page has its
  * own header and footer and never mentions the receptionist or the diary.
  */
-
-// Lettering for the cards (FACES in src/content/stamp-cards.ts). Not preloaded: the page's own words are in Geist.
-const tall = Anton({ weight: "400", subsets: ["latin"], variable: "--font-tall", preload: false });
-const chunky = Caprasimo({ weight: "400", subsets: ["latin"], variable: "--font-chunky", preload: false });
-const fine = Italiana({ weight: "400", subsets: ["latin"], variable: "--font-fine", preload: false });
-const wide = Unbounded({ weight: "600", subsets: ["latin"], variable: "--font-wide", preload: false });
 
 /** Once an hour, so the number waiting keeps up without a query for every visitor. */
 export const revalidate = 3600;
@@ -61,7 +55,7 @@ const lead = "text-[19px] text-pretty";
 
 export default function StampsPage() {
   return (
-    <div id="top" className={`${tall.variable} ${chunky.variable} ${fine.variable} ${wide.variable} overflow-x-clip`}>
+    <div id="top" className={`${cardFonts} overflow-x-clip`}>
       <StampIcons />
       <Header />
       <main>

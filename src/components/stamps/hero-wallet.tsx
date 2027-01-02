@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TradeName } from "@/content/stamp-cards";
-import { startingDesign, type CardDesign } from "@/lib/card-design";
+import { midSentence, startingDesign, type CardDesign } from "@/lib/card-design";
 import { prefersStill } from "./hooks";
 import { Phone, PhoneMessage } from "./parts";
 import { StampCard } from "./stamp-card";
@@ -23,7 +23,7 @@ const STRIP = 45;
 /** The hero's wallet. Any card can be tapped: it comes to the front and gets a stamp. */
 export function HeroWallet() {
   const [order, setOrder] = useState<Name[]>(["hair", "dogs", "nails", "cafe"]);
-  const [filled, setFilled] = useState<Record<Name, number>>({ hair: 5, dogs: 6, nails: 4, cafe: 9, cars: 4, salon: 5 });
+  const [filled, setFilled] = useState<Record<Name, number>>({ hair: 5, dogs: 6, nails: 4, cafe: 7, cars: 4, salon: 5 });
   const [last, setLast] = useState<Name | null>(null);
   const [count, setCount] = useState(0);
   const started = useRef(false);
@@ -82,7 +82,7 @@ export function HeroWallet() {
           {last && (
             <div key={count} className="animate-note">
               <PhoneMessage from={CARDS[last].design.name}>
-                {left ? `Stamp added. ${left} more ${left === 1 ? "visit" : "visits"} to go.` : `Your ${CARDS[last].design.reward[0].toLowerCase()}${CARDS[last].design.reward.slice(1)} is ready.`}
+                {left ? `Stamp added. ${left} more ${left === 1 ? "visit" : "visits"} to go.` : `Your ${midSentence(CARDS[last].design.reward)} is ready.`}
               </PhoneMessage>
             </div>
           )}

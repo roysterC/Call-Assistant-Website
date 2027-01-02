@@ -65,9 +65,10 @@ export function DesignProvider({ children }: { children: ReactNode }) {
     setDesign((d) => ({
       ...startingDesign(trade),
       ...(named && { name: d.name }),
-      ...(d.logo && { logo: d.logo }),
-      ...(d.colour.startsWith("#") && { colour: d.colour }),
-      ...(d.photo && { photo: d.photo, look: d.look }),
+      goal: d.goal,
+      ...(d.colour.startsWith("#") && { colour: d.colour, text: d.text }),
+      ...(d.logo && { logo: d.logo, logoAt: d.logoAt, logoStamp: d.logoStamp }),
+      ...(d.photo && { photo: d.photo, photoAt: d.photoAt, look: d.look }),
     }));
     setTouched(true);
   };

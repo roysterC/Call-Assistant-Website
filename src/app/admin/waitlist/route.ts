@@ -80,8 +80,8 @@ function page(rows: WaitlistRow[]) {
   const body = rows
     .map((r) => {
       const from = [r.utm_source, r.utm_medium, r.utm_campaign].filter(Boolean).join(" / ");
-      // The stored pictures passed parseDesign, so they can only be JPEG data.
-      const pictures = [r.card?.logo, r.card?.photo].filter(Boolean).map((src) => `<a href="${escapeHtml(src!)}" download><img src="${escapeHtml(src!)}" alt="" height="40"></a>`);
+      // The stored pictures passed parseDesign, so they can only be JPEG or PNG data.
+      const pictures = [r.card?.logo, r.card?.photo].filter(Boolean).map((src) => `<a href="${escapeHtml(src!)}" download><img src="${escapeHtml(src!)}" alt="" height="40" style="background:${escapeHtml(r.card?.logoAt?.back ?? "#ffffff")}"></a>`);
       const cells = [
         escapeHtml(when.format(r.created_at)),
         escapeHtml(r.business),
