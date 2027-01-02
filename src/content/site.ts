@@ -20,6 +20,8 @@ export const site = {
     "An AI receptionist for UK salons. Answers every call, books into your diary and replies on WhatsApp, Instagram, Facebook and your website.",
   // The CRM serves the login page and the data-deletion page.
   loginUrl: "https://app.getkikai.com/login",
+  /** Where the Kikai Stamps app is: kikai-loyalty-card. */
+  stampsAppUrl: "https://loyalty.getkikai.com",
   dataDeletionUrl: "https://app.getkikai.com/data-deletion",
   // The CRM has its own copy of both, which Meta's review points at. Change them together.
   privacyUrl: "/privacy",
