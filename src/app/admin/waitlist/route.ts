@@ -59,11 +59,8 @@ const COLUMNS = [
   "utm_campaign",
 ] as const satisfies (keyof WaitlistRow)[];
 
-/** A space after the fifth digit, or a spreadsheet takes 07700900123 for a number and drops its 0. */
-const asWords = (phone: string | null) => phone?.replace(/^(\d{5})(?=\d+$)/, "$1 ") ?? null;
-
-/** As a phone dials it: "+44 (0)20 7946 0958" has a 0 you leave out from abroad. */
-const dialled = (phone: string) => phone.replace(/^(\+.*?)\(0\)/, "$1").replace(/[^\d+]/g, "");
+/** The code in brackets, as a spreadsheet takes a cell starting with + for a formula. */
+const asWords = (phone: string | null) => phone && phone.replace(/^\+\d+/, "($&)");
 
 const wanted = (r: WaitlistRow) => ideas.filter((i) => r.wants.includes(i.kind)).map((i) => i.title).join(", ");
 
@@ -111,7 +108,7 @@ function page(rows: WaitlistRow[]) {
         escapeHtml(r.business),
         escapeHtml(r.name),
         `<a href="mailto:${encodeURIComponent(r.email)}">${escapeHtml(r.email)}</a>`,
-        r.phone ? `<a href="tel:${dialled(r.phone)}">${escapeHtml(r.phone)}</a>` : "",
+        r.phone ? `<a href="tel:${r.phone.replace(/[^\d+]/g, "")}">${escapeHtml(r.phone)}</a>` : "",
         escapeHtml(r.loyalty_now),
         r.pilot ? "Yes" : "",
         r.card ? `<a href="${escapeHtml(`/stamps${cardHash(r.card)}`)}" title="${escapeHtml(describeDesign(r.card))}">See the card</a> ${pictures.join(" ")}` : "",

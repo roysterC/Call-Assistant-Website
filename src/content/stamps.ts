@@ -5,9 +5,6 @@ import type { TradeName } from "./stamp-cards";
 
 export const LOYALTY_OPTIONS = ["Paper stamp cards", "An app or booking system", "We don’t have one"] as const;
 
-/** What a phone number may look like. The form's `pattern`, and checked again on the server. */
-export const PHONE_PATTERN = "[0-9+\\(\\) \\-]{7,30}";
-
 export const consent = {
   /** Under the form's button. Everyone who joins agrees to this. */
   notice: "We’ll use these details, and the card you designed, only to contact you about Kikai Stamps.",
